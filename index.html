@@ -1,98 +1,716 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Bonsai Centrifuge</title>
+
 <style>
-*{box-sizing:border-box}body{margin:0;background:#12201b;color:#f3ead7;font-family:system-ui,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:18px}
-main{width:min(960px,100%)}header{text-align:center;margin-bottom:12px}h1{margin:0;color:#d9b779;letter-spacing:1px}header p{margin:5px;color:#c8d2c6}
-.panel{background:#1d3028;border:1px solid #496452;border-radius:16px;padding:14px;box-shadow:0 12px 35px #0005}
-canvas{display:block;width:100%;height:auto;background:#172922;border-radius:10px;border:1px solid #496452}
-.controls{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-top:12px}
-button{background:#d5ae70;color:#1b281f;border:0;border-radius:9px;padding:10px 16px;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.1)}
-#status{color:#e9d8a8;font-weight:600}small{color:#c7d1c6}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #12201b;
+  color: #f3ead7;
+  font-family: system-ui, Arial, sans-serif;
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+main {
+  width: min(960px, 100%);
+}
+
+header {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+h1 {
+  margin: 0;
+  color: #d9b779;
+  letter-spacing: 1px;
+}
+
+header p {
+  margin: 5px;
+  color: #c8d2c6;
+}
+
+.panel {
+  background: #1d3028;
+  border: 1px solid #496452;
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 12px 35px #0005;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #172922;
+  border-radius: 10px;
+  border: 1px solid #496452;
+  touch-action: none;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+button {
+  background: #d5ae70;
+  color: #1b281f;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 16px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:hover {
+  filter: brightness(1.1);
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+#status {
+  color: #e9d8a8;
+  font-weight: 600;
+}
+
+small {
+  color: #c7d1c6;
+}
+
+/* Mobile touch controls */
+
+.mobile-controls {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  margin-top: 16px;
+  gap: 15px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.control-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  grid-template-rows: repeat(2, 55px);
+  gap: 7px;
+}
+
+.mobile-controls button {
+  width: 58px;
+  height: 55px;
+  padding: 0;
+  font-size: 23px;
+  border-radius: 12px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mobile-controls button:active {
+  background: #f0d49b;
+}
+
+@media (max-width: 600px) {
+
+  body {
+    padding: 8px;
+    align-items: flex-start;
+  }
+
+  main {
+    width: 100%;
+  }
+
+  h1 {
+    font-size: 23px;
+  }
+
+  header p {
+    font-size: 12px;
+  }
+
+  .panel {
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .mobile-controls {
+    display: flex;
+  }
+
+  .controls {
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  #status {
+    width: 100%;
+    font-size: 13px;
+  }
+
+  .controls small {
+    font-size: 11px;
+  }
+
+  .controls button {
+    min-width: 100px;
+  }
+}
+
+@media (max-width: 350px) {
+  .control-pad {
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(2, 48px);
+  }
+
+  .mobile-controls button {
+    width: 48px;
+    height: 48px;
+  }
+}
 </style>
 </head>
+
 <body>
+
 <main>
-<header><h1>🌿 Bonsai Centrifuge</h1><p>Guide the ores into the matching collector rings.</p></header>
+
+<header>
+  <h1>🌿 Bonsai Centrifuge</h1>
+  <p>Guide the ores into the matching collector rings.</p>
+</header>
+
 <div class="panel">
-<canvas id="game" width="900" height="560" aria-label="Bonsai Centrifuge game"></canvas>
-<div class="controls"><span id="status">Level 1 · Collect all ores</span><span><small>Move: WASD / Arrow keys · Restart: R</small></span><button id="restart">Restart</button></div>
+
+<canvas
+  id="game"
+  width="900"
+  height="560"
+  aria-label="Bonsai Centrifuge game">
+</canvas>
+
+<!-- Mobile Touch Controls -->
+
+<div class="mobile-controls">
+
+  <div class="control-pad">
+
+    <span></span>
+
+    <button type="button" data-key="ArrowUp">▲</button>
+
+    <span></span>
+
+    <button type="button" data-key="ArrowLeft">◀</button>
+
+    <button type="button" data-key="ArrowDown">▼</button>
+
+    <button type="button" data-key="ArrowRight">▶</button>
+
+  </div>
+
+</div>
+
+<div class="controls">
+
+  <span id="status">Level 1 · Collect all ores</span>
+
+  <span>
+    <small>Move: WASD / Arrow keys · Restart: R</small>
+  </span>
+
+  <button id="restart">Restart</button>
+
+</div>
+
 </div>
 </main>
+
 <script>
+
 (() => {
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),status=document.getElementById('status');
-const W=canvas.width,H=canvas.height;
-let level=1,player,ores,obstacles,score,gameState,keys={},frame=0;
-const colors={copper:'#d98b56',jade:'#67c38c',gold:'#e9c76b'};
-function setup(l){
- level=l;score=0;gameState='playing';frame=0;
- player={x:90,y:280,r:16,speed:3.3};
- ores=l===1?[
- {x:270,y:160,type:'copper',r:12},{x:340,y:400,type:'jade',r:12},{x:510,y:200,type:'gold',r:12},{x:620,y:370,type:'copper',r:12}
- ]:[
- {x:230,y:110,type:'jade',r:12},{x:300,y:450,type:'gold',r:12},{x:480,y:130,type:'copper',r:12},{x:530,y:410,type:'jade',r:12},{x:700,y:290,type:'gold',r:12}
- ];
- obstacles=l===1?[
- {x:390,y:280,r:45},{x:590,y:100,r:35},{x:590,y:490,r:35}
- ]:[
- {x:370,y:280,r:52},{x:590,y:120,r:42},{x:590,y:440,r:42},{x:750,y:160,r:30},{x:750,y:410,r:30}
- ];
- status.textContent=`Level ${l} · ${ores.length} ores remaining`;
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const status = document.getElementById('status');
+
+const W = canvas.width;
+const H = canvas.height;
+
+let level = 1;
+let player;
+let ores;
+let obstacles;
+let score;
+let gameState;
+let keys = {};
+let frame = 0;
+
+const colors = {
+  copper: '#d98b56',
+  jade: '#67c38c',
+  gold: '#e9c76b'
+};
+
+function setup(l) {
+
+  level = l;
+  score = 0;
+  gameState = 'playing';
+  frame = 0;
+  keys = {};
+
+  player = {
+    x: 90,
+    y: 280,
+    r: 16,
+    speed: 3.3
+  };
+
+  ores = l === 1 ? [
+
+    {x:270,y:160,type:'copper',r:12},
+    {x:340,y:400,type:'jade',r:12},
+    {x:510,y:200,type:'gold',r:12},
+    {x:620,y:370,type:'copper',r:12}
+
+  ] : [
+
+    {x:230,y:110,type:'jade',r:12},
+    {x:300,y:450,type:'gold',r:12},
+    {x:480,y:130,type:'copper',r:12},
+    {x:530,y:410,type:'jade',r:12},
+    {x:700,y:290,type:'gold',r:12}
+
+  ];
+
+  obstacles = l === 1 ? [
+
+    {x:390,y:280,r:45},
+    {x:590,y:100,r:35},
+    {x:590,y:490,r:35}
+
+  ] : [
+
+    {x:370,y:280,r:52},
+    {x:590,y:120,r:42},
+    {x:590,y:440,r:42},
+    {x:750,y:160,r:30},
+    {x:750,y:410,r:30}
+
+  ];
+
+  status.textContent =
+    `Level ${l} · ${ores.length} ores remaining`;
+
 }
-function draw(){
- ctx.clearRect(0,0,W,H);
- // decorative bonsai terrace rings
- ctx.strokeStyle='#29473a';ctx.lineWidth=2;
- for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(450,280,130+i*90,70+i*62,0,0,Math.PI*2);ctx.stroke();}
- // collector areas
- drawCollector(840,130,'copper');drawCollector(840,280,'jade');drawCollector(840,430,'gold');
- // branch obstacles
- obstacles.forEach(o=>{ctx.fillStyle='#74583c';ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ad8a5e';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#d8c29a';ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText('✦',o.x,o.y+6);});
- // ore objects
- ores.forEach(o=>{ctx.fillStyle=colors[o.type];ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff4d4';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#1c2922';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText(o.type[0].toUpperCase(),o.x,o.y+4);});
- // player
- ctx.fillStyle='#f4e4b4';ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d5ae70';ctx.lineWidth=4;ctx.stroke();
- ctx.fillStyle='#183025';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('YOU',player.x,player.y+4);
- // HUD
- ctx.textAlign='left';ctx.fillStyle='#f4ead5';ctx.font='bold 18px sans-serif';ctx.fillText(`Level ${level}`,20,32);ctx.font='15px sans-serif';ctx.fillText(`Ore remaining: ${ores.length}`,20,56);
- if(gameState!=='playing')overlay();
+
+function draw() {
+
+  ctx.clearRect(0,0,W,H);
+
+  // Decorative bonsai terrace rings
+
+  ctx.strokeStyle = '#29473a';
+  ctx.lineWidth = 2;
+
+  for(let i=0;i<5;i++) {
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+      450,280,
+      130+i*90,
+      70+i*62,
+      0,0,Math.PI*2
+    );
+
+    ctx.stroke();
+
+  }
+
+  // Collector areas
+
+  drawCollector(840,130,'copper');
+  drawCollector(840,280,'jade');
+  drawCollector(840,430,'gold');
+
+  // Branch obstacles
+
+  obstacles.forEach(o => {
+
+    ctx.fillStyle = '#74583c';
+
+    ctx.beginPath();
+    ctx.arc(o.x,o.y,o.r,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#ad8a5e';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#d8c29a';
+    ctx.font = '18px sans-serif';
+    ctx.textAlign = 'center';
+
+    ctx.fillText('✦',o.x,o.y+6);
+
+  });
+
+  // Ore objects
+
+  ores.forEach(o => {
+
+    ctx.fillStyle = colors[o.type];
+
+    ctx.beginPath();
+    ctx.arc(o.x,o.y,o.r,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#fff4d4';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#1c2922';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+
+    ctx.fillText(
+      o.type[0].toUpperCase(),
+      o.x,
+      o.y+4
+    );
+
+  });
+
+  // Player
+
+  ctx.fillStyle = '#f4e4b4';
+
+  ctx.beginPath();
+  ctx.arc(
+    player.x,
+    player.y,
+    player.r,
+    0,
+    Math.PI*2
+  );
+  ctx.fill();
+
+  ctx.strokeStyle = '#d5ae70';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.fillStyle = '#183025';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+
+  ctx.fillText(
+    'YOU',
+    player.x,
+    player.y+4
+  );
+
+  // HUD
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f4ead5';
+  ctx.font = 'bold 18px sans-serif';
+
+  ctx.fillText(`Level ${level}`,20,32);
+
+  ctx.font = '15px sans-serif';
+
+  ctx.fillText(
+    `Ore remaining: ${ores.length}`,
+    20,
+    56
+  );
+
+  if(gameState !== 'playing') {
+    overlay();
+  }
+
 }
-function drawCollector(x,y,type){
- ctx.fillStyle=colors[type]+'22';ctx.strokeStyle=colors[type];ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,52,0,Math.PI*2);ctx.fill();ctx.stroke();
- ctx.fillStyle=colors[type];ctx.textAlign='center';ctx.font='bold 13px sans-serif';ctx.fillText(type.toUpperCase(),x,y+5);
+
+function drawCollector(x,y,type) {
+
+  ctx.fillStyle = colors[type]+'22';
+  ctx.strokeStyle = colors[type];
+  ctx.lineWidth = 4;
+
+  ctx.beginPath();
+  ctx.arc(x,y,52,0,Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = colors[type];
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 13px sans-serif';
+
+  ctx.fillText(
+    type.toUpperCase(),
+    x,
+    y+5
+  );
+
 }
-function overlay(){
- ctx.fillStyle='#07130dbb';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#f5e5c0';
- ctx.font='bold 40px sans-serif';ctx.fillText(gameState==='won'?'LEVEL COMPLETE!':gameState==='allwon'?'YOU WIN!':'TRY AGAIN',W/2,H/2-35);
- ctx.font='20px sans-serif';ctx.fillText(gameState==='allwon'?'Both terraces cleared!':gameState==='won'?'Press Enter for Level 2':'Press R to restart',W/2,H/2+10);
+
+function overlay() {
+
+  ctx.fillStyle = '#07130dbb';
+  ctx.fillRect(0,0,W,H);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f5e5c0';
+
+  ctx.font = 'bold 40px sans-serif';
+
+  ctx.fillText(
+    gameState === 'won'
+      ? 'LEVEL COMPLETE!'
+      : gameState === 'allwon'
+      ? 'YOU WIN!'
+      : 'TRY AGAIN',
+    W/2,
+    H/2-35
+  );
+
+  ctx.font = '20px sans-serif';
+
+  ctx.fillText(
+    gameState === 'allwon'
+      ? 'Both terraces cleared!'
+      : gameState === 'won'
+      ? 'Press Enter for Level 2'
+      : 'Press R to restart',
+    W/2,
+    H/2+10
+  );
+
 }
-function update(){
- if(gameState!=='playing')return;
- let dx=0,dy=0;
- if(keys.ArrowLeft||keys.a||keys.A)dx--;if(keys.ArrowRight||keys.d||keys.D)dx++;
- if(keys.ArrowUp||keys.w||keys.W)dy--;if(keys.ArrowDown||keys.s||keys.S)dy++;
- if(dx&&dy){dx*=.707;dy*=.707}
- player.x=Math.max(player.r,Math.min(W-player.r-70,player.x+dx*player.speed));
- player.y=Math.max(player.r+65,Math.min(H-player.r,player.y+dy*player.speed));
- // bump away from branch knots
- obstacles.forEach(o=>{let vx=player.x-o.x,vy=player.y-o.y,d=Math.hypot(vx,vy),min=o.r+player.r;if(d<min&&d>0){player.x=o.x+vx/d*min;player.y=o.y+vy/d*min;}});
- ores=ores.filter(o=>{
-  let d=Math.hypot(player.x-o.x,player.y-o.y);
-  if(d<player.r+o.r){let target={copper:{x:840,y:130},jade:{x:840,y:280},gold:{x:840,y:430}}[o.type];o.x=target.x;o.y=target.y;score++;return false;}return true;
- });
- if(ores.length===0){gameState=level===1?'won':'allwon';status.textContent=level===1?'Level 1 complete! Press Enter for Level 2':'You cleared both levels!';}
- frame++;
+
+function update() {
+
+  if(gameState !== 'playing') return;
+
+  let dx = 0;
+  let dy = 0;
+
+  if(keys.ArrowLeft || keys.a || keys.A) dx--;
+  if(keys.ArrowRight || keys.d || keys.D) dx++;
+
+  if(keys.ArrowUp || keys.w || keys.W) dy--;
+  if(keys.ArrowDown || keys.s || keys.S) dy++;
+
+  if(dx && dy) {
+    dx *= 0.707;
+    dy *= 0.707;
+  }
+
+  player.x = Math.max(
+    player.r,
+    Math.min(
+      W-player.r-70,
+      player.x+dx*player.speed
+    )
+  );
+
+  player.y = Math.max(
+    player.r+65,
+    Math.min(
+      H-player.r,
+      player.y+dy*player.speed
+    )
+  );
+
+  // Collision detection
+
+  obstacles.forEach(o => {
+
+    let vx = player.x-o.x;
+    let vy = player.y-o.y;
+
+    let d = Math.hypot(vx,vy);
+    let min = o.r+player.r;
+
+    if(d < min && d > 0) {
+
+      player.x = o.x+vx/d*min;
+      player.y = o.y+vy/d*min;
+
+    }
+
+  });
+
+  // Ore collection
+
+  ores = ores.filter(o => {
+
+    let d = Math.hypot(
+      player.x-o.x,
+      player.y-o.y
+    );
+
+    if(d < player.r+o.r) {
+
+      let target = {
+
+        copper:{x:840,y:130},
+        jade:{x:840,y:280},
+        gold:{x:840,y:430}
+
+      }[o.type];
+
+      o.x = target.x;
+      o.y = target.y;
+
+      score++;
+
+      return false;
+
+    }
+
+    return true;
+
+  });
+
+  // Level completion
+
+  if(ores.length === 0) {
+
+    gameState = level === 1
+      ? 'won'
+      : 'allwon';
+
+    status.textContent = level === 1
+      ? 'Level 1 complete! Press Enter for Level 2'
+      : 'You cleared both levels!';
+
+  }
+
+  frame++;
+
 }
-function loop(){update();draw();requestAnimationFrame(loop)}
-window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.key.toLowerCase()==='r')setup(level);if(e.key==='Enter'&&gameState==='won')setup(2);});
-window.addEventListener('keyup',e=>keys[e.key]=false);
-document.getElementById('restart').addEventListener('click',()=>setup(level));
-setup(1);loop();
+
+function loop() {
+
+  update();
+  draw();
+
+  requestAnimationFrame(loop);
+
+}
+
+// Keyboard controls
+
+window.addEventListener('keydown', e => {
+
+  if([
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    ' '
+  ].includes(e.key)) {
+
+    e.preventDefault();
+
+  }
+
+  keys[e.key] = true;
+
+  if(e.key.toLowerCase() === 'r') {
+    setup(level);
+  }
+
+  if(e.key === 'Enter' && gameState === 'won') {
+    setup(2);
+  }
+
+});
+
+window.addEventListener('keyup', e => {
+
+  keys[e.key] = false;
+
+});
+
+// Mobile touch controls
+
+document.querySelectorAll('[data-key]').forEach(button => {
+
+  const key = button.dataset.key;
+
+  button.addEventListener('pointerdown', e => {
+
+    e.preventDefault();
+
+    keys[key] = true;
+
+    button.setPointerCapture(e.pointerId);
+
+  });
+
+  const release = e => {
+
+    e.preventDefault();
+
+    keys[key] = false;
+
+  };
+
+  button.addEventListener('pointerup', release);
+
+  button.addEventListener('pointercancel', release);
+
+  button.addEventListener('lostpointercapture', () => {
+
+    keys[key] = false;
+
+  });
+
+});
+
+// Restart button
+
+document.getElementById('restart').addEventListener(
+  'click',
+  () => setup(level)
+);
+
+// Start game
+
+setup(1);
+loop();
+
 })();
+
 </script>
+
 </body>
 </html>
