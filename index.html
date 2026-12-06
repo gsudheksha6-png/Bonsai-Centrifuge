@@ -332,18 +332,14 @@ function updateProgress() {
   progressFill.style.width = `${percentage}%`;
 }
 
-// OBJECTIVE GUIDANCE SYSTEM
-function getObjectiveHint() {
+// FIND CURRENT OBJECTIVE
+function getObjectiveTarget() {
+  if (!player) return null;
+
   if (carriedOre) {
-    const collector = collectors.find(
-      c => c.type === carriedOre.type
-    );
-
-    const distance = Math.round(
-      Math.hypot(player.x - collector.x, player.y - collector.y)
-    );
-
-    return `Target: ${carriedOre.type.toUpperCase()} Collector · ${distance}px away`;
+    return collectors.find(
+      collector => collector.type === carriedOre.type
+    ) || null;
   }
 
   if (ores.length > 0) {
@@ -362,10 +358,84 @@ function getObjectiveHint() {
       }
     });
 
-    return `Next: ${nearestOre.type.toUpperCase()} Ore · ${Math.round(nearestDistance)}px away`;
+    return nearestOre;
   }
 
-  return 'All ores collected!';
+  return null;
+}
+
+// OBJECTIVE GUIDANCE SYSTEM
+function getObjectiveHint() {
+  const target = getObjectiveTarget();
+
+  if (!target) {
+    return 'All ores collected!';
+  }
+
+  const distance = Math.round(
+    Math.hypot(player.x - target.x, player.y - target.y)
+  );
+
+  if (carriedOre) {
+    return `Target: ${carriedOre.type.toUpperCase()} Collector · ${distance}px away`;
+  }
+
+  return `Next: ${target.type.toUpperCase()} Ore · ${distance}px away`;
+}
+
+// COMMIT 17: DIRECTIONAL NAVIGATION ARROW
+function drawNavigationArrow() {
+  const target = getObjectiveTarget();
+
+  if (!target || !player || gameState !== 'playing') return;
+
+  const dx = target.x - player.x;
+  const dy = target.y - player.y;
+  const angle = Math.atan2(dy, dx);
+
+  // Keep arrow slightly above the player
+  const arrowX = player.x;
+  const arrowY = player.y - 34;
+
+  ctx.save();
+  ctx.translate(arrowX, arrowY);
+  ctx.rotate(angle);
+
+  // Arrow glow
+  ctx.shadowColor = '#f5d58b';
+  ctx.shadowBlur = 15;
+
+  // Arrow body
+  ctx.fillStyle = '#f5d58b';
+  ctx.strokeStyle = '#fff4d4';
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.moveTo(17, 0);
+  ctx.lineTo(-7, -8);
+  ctx.lineTo(-3, 0);
+  ctx.lineTo(-7, 8);
+  ctx.closePath();
+
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Target type label
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.fillStyle = '#f5e5c0';
+  ctx.shadowColor = '#000000';
+  ctx.shadowBlur = 5;
+
+  const label = carriedOre
+    ? `${carriedOre.type.toUpperCase()} RING`
+    : `${target.type.toUpperCase()} ORE`;
+
+  ctx.fillText(label, player.x, player.y - 49);
+  ctx.restore();
 }
 
 // MINI MAP SYSTEM
@@ -380,7 +450,6 @@ function drawMiniMap() {
 
   ctx.save();
 
-  // Map background
   ctx.fillStyle = '#0c1913';
   ctx.globalAlpha = 0.94;
   ctx.fillRect(mapX, mapY, mapW, mapH);
@@ -390,13 +459,11 @@ function drawMiniMap() {
   ctx.lineWidth = 2;
   ctx.strokeRect(mapX, mapY, mapW, mapH);
 
-  // Map title
   ctx.fillStyle = '#f5e5c0';
   ctx.font = 'bold 10px sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('MINI MAP', mapX + 7, mapY + 12);
 
-  // Ore markers
   ores.forEach(ore => {
     const x = mapX + ore.x * scaleX;
     const y = mapY + ore.y * scaleY;
@@ -407,7 +474,6 @@ function drawMiniMap() {
     ctx.fill();
   });
 
-  // Carried ore marker
   if (carriedOre) {
     ctx.beginPath();
     ctx.fillStyle = colors[carriedOre.type];
@@ -421,7 +487,6 @@ function drawMiniMap() {
     ctx.fill();
   }
 
-  // Collector markers
   collectors.forEach(collector => {
     const x = mapX + collector.x * scaleX;
     const y = mapY + collector.y * scaleY;
@@ -433,7 +498,6 @@ function drawMiniMap() {
     ctx.stroke();
   });
 
-  // Player marker
   if (player) {
     const px = mapX + player.x * scaleX;
     const py = mapY + player.y * scaleY;
@@ -447,7 +511,6 @@ function drawMiniMap() {
     ctx.shadowBlur = 0;
   }
 
-  // Legend
   ctx.font = '9px sans-serif';
   ctx.fillStyle = '#d9e4d8';
   ctx.fillText('● Ore   ○ Collector   ● You', mapX + 7, mapY + mapH - 5);
@@ -683,6 +746,9 @@ function draw() {
     ctx.restore();
   }
 
+  // COMMIT 17: DRAW NAVIGATION ARROW
+  drawNavigationArrow();
+
   drawParticles();
 
   // HUD
@@ -706,12 +772,10 @@ function draw() {
   ctx.font = 'bold 16px sans-serif';
   ctx.fillText(`High Score: ${highScore}`, 20, 128);
 
-  // OBJECTIVE HINT
   ctx.fillStyle = '#f5e5c0';
   ctx.font = 'bold 14px sans-serif';
   ctx.fillText(getObjectiveHint(), 20, 153);
 
-  // MINI MAP
   drawMiniMap();
 
   if (isPaused && gameState === 'playing') {
@@ -852,7 +916,7 @@ function handleOreDelivery() {
       playPickupSound();
 
       status.textContent =
-        `${carriedOre.type.toUpperCase()} ore picked up! Find its matching ring.`;
+        `${carriedOre.type.toUpperCase()} ore picked up! Follow the arrow to its matching ring.`;
     }
 
     return;
@@ -898,7 +962,7 @@ function handleOreDelivery() {
         }
       } else {
         status.textContent =
-          `Wrong ring! Take your ${carriedOre.type.toUpperCase()} ore to its matching collector.`;
+          `Wrong ring! Follow the arrow to your ${carriedOre.type.toUpperCase()} collector.`;
       }
 
       return;
@@ -969,7 +1033,7 @@ document.getElementById('start-game').addEventListener('click', () => {
   if (gameState === 'start') {
     gameState = 'playing';
     document.getElementById('start-game').style.display = 'none';
-    status.textContent = `Level ${level} · Find your first ore`;
+    status.textContent = `Level ${level} · Follow the arrow to find an ore`;
   }
 });
 
