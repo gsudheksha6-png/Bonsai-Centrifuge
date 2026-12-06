@@ -44,7 +44,6 @@ canvas {
   touch-action: none;
 }
 
-/* COMMIT 18: ORE INVENTORY */
 .inventory-section,
 .achievement-section {
   margin-top: 12px;
@@ -114,8 +113,8 @@ canvas {
   font-weight: 700;
 }
 
-/* COMMIT 19: LEVEL TIMER */
-.timer-section {
+.timer-section,
+.combo-section {
   margin-top: 12px;
   padding: 12px;
   background: #172922;
@@ -127,57 +126,30 @@ canvas {
   gap: 10px;
 }
 
-.timer-label {
-  color: #c8d2c6;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-#level-timer {
-  color: #e9c76b;
-  font-size: 22px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-#time-bonus-info {
-  color: #67c38c;
-  font-size: 11px;
-  text-align: right;
-}
-
-/* COMMIT 20: COMBO STREAK */
-.combo-section {
-  margin-top: 12px;
-  padding: 12px;
-  background: #172922;
-  border: 1px solid #8c7041;
-  border-radius: 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
+.timer-label,
 .combo-label {
   color: #e9d8a8;
   font-size: 12px;
   font-weight: 700;
 }
 
+#level-timer,
 #combo-streak {
   color: #e9c76b;
   font-size: 22px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
+#time-bonus-info,
 #combo-message {
   color: #67c38c;
   font-size: 11px;
   text-align: right;
 }
 
-/* COMMIT 21: ACHIEVEMENT BADGES */
+.combo-section { border-color: #8c7041; }
+
 .achievement-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -409,7 +381,6 @@ small { color: #c7d1c6; }
   <div id="combo-message">Deliver ores consecutively<br>Build your multiplier!</div>
 </div>
 
-<!-- COMMIT 21: ACHIEVEMENTS -->
 <div class="achievement-section">
   <div class="achievement-heading">
     <strong>🏆 ACHIEVEMENTS</strong>
@@ -422,25 +393,21 @@ small { color: #c7d1c6; }
       <strong>First Pickup</strong>
       <small>Collect an ore</small>
     </div>
-
     <div class="achievement-item" id="badge-delivery">
       <span class="achievement-icon">🥉</span>
       <strong>First Delivery</strong>
       <small>Deliver an ore</small>
     </div>
-
     <div class="achievement-item" id="badge-combo">
       <span class="achievement-icon">🔥</span>
       <strong>Combo Master</strong>
       <small>Reach 3x combo</small>
     </div>
-
     <div class="achievement-item" id="badge-perfect">
       <span class="achievement-icon">⭐</span>
       <strong>Perfect Combo</strong>
       <small>Reach 5x combo</small>
     </div>
-
     <div class="achievement-item" id="badge-champion">
       <span class="achievement-icon">🏆</span>
       <strong>Level Champion</strong>
@@ -478,6 +445,7 @@ small { color: #c7d1c6; }
   <button id="start-game">Start Game</button>
   <button id="restart">Restart</button>
   <button id="pause">Pause</button>
+  <button id="sound-toggle">🔊 Sound ON</button>
   <button id="next-level" style="display:none;">Next Level →</button>
 </div>
 
@@ -507,9 +475,10 @@ const timeBonusInfo = document.getElementById('time-bonus-info');
 const comboDisplay = document.getElementById('combo-streak');
 const comboMessage = document.getElementById('combo-message');
 
-// COMMIT 21: ACHIEVEMENT ELEMENTS
 const achievementTotal = document.getElementById('achievement-total');
 const achievementToast = document.getElementById('achievement-toast');
+
+const soundToggle = document.getElementById('sound-toggle');
 
 const W = canvas.width;
 const H = canvas.height;
@@ -552,28 +521,46 @@ let comboStreak = 0;
 let comboMultiplier = 1;
 let lastComboDeliveryTime = null;
 
+// COMMIT 22: SOUND SETTINGS
+function loadSoundPreference() {
+  try {
+    return localStorage.getItem('bonsaiSoundEnabled') !== 'false';
+  } catch (error) {
+    return true;
+  }
+}
+
+let soundEnabled = loadSoundPreference();
+
+function saveSoundPreference() {
+  try {
+    localStorage.setItem('bonsaiSoundEnabled', String(soundEnabled));
+  } catch (error) {
+    console.warn('Sound preference could not be saved.');
+  }
+}
+
+function updateSoundButton() {
+  soundToggle.textContent = soundEnabled
+    ? '🔊 Sound ON'
+    : '🔇 Sound OFF';
+
+  soundToggle.style.background = soundEnabled
+    ? '#d5ae70'
+    : '#496452';
+
+  soundToggle.style.color = soundEnabled
+    ? '#1b281f'
+    : '#f3ead7';
+}
+
 // COMMIT 21: ACHIEVEMENT DATA
 const achievementDefinitions = {
-  pickup: {
-    element: 'badge-pickup',
-    name: 'First Pickup'
-  },
-  delivery: {
-    element: 'badge-delivery',
-    name: 'First Delivery'
-  },
-  combo: {
-    element: 'badge-combo',
-    name: 'Combo Master'
-  },
-  perfect: {
-    element: 'badge-perfect',
-    name: 'Perfect Combo'
-  },
-  champion: {
-    element: 'badge-champion',
-    name: 'Level Champion'
-  }
+  pickup: { element: 'badge-pickup', name: 'First Pickup' },
+  delivery: { element: 'badge-delivery', name: 'First Delivery' },
+  combo: { element: 'badge-combo', name: 'Combo Master' },
+  perfect: { element: 'badge-perfect', name: 'Perfect Combo' },
+  champion: { element: 'badge-champion', name: 'Level Champion' }
 };
 
 function loadAchievements() {
@@ -727,20 +714,13 @@ function registerComboDelivery() {
   }
 
   comboStreak++;
-
   comboMultiplier = Math.min(comboStreak, MAX_COMBO);
   lastComboDeliveryTime = levelTime;
 
   score += comboMultiplier;
 
-  // COMMIT 21: COMBO ACHIEVEMENTS
-  if (comboStreak >= 3) {
-    unlockAchievement('combo');
-  }
-
-  if (comboStreak >= 5) {
-    unlockAchievement('perfect');
-  }
+  if (comboStreak >= 3) unlockAchievement('combo');
+  if (comboStreak >= 5) unlockAchievement('perfect');
 
   updateComboDisplay();
   return comboMultiplier;
@@ -858,7 +838,7 @@ function updateProgress() {
   progressFill.style.width = `${percentage}%`;
 }
 
-// FIND CURRENT OBJECTIVE
+// OBJECTIVE TARGET
 function getObjectiveTarget() {
   if (!player) return null;
 
@@ -890,7 +870,6 @@ function getObjectiveTarget() {
   return null;
 }
 
-// OBJECTIVE GUIDANCE
 function getObjectiveHint() {
   const target = getObjectiveTarget();
 
@@ -907,7 +886,7 @@ function getObjectiveHint() {
   return `Next: ${target.type.toUpperCase()} Ore · ${distance}px away`;
 }
 
-// DIRECTIONAL NAVIGATION ARROW
+// DIRECTIONAL ARROW
 function drawNavigationArrow() {
   const target = getObjectiveTarget();
 
@@ -1033,7 +1012,7 @@ function drawMiniMap() {
   ctx.restore();
 }
 
-// SOUND EFFECTS
+// SOUND SYSTEM
 function initAudio() {
   const AudioContextClass =
     window.AudioContext || window.webkitAudioContext;
@@ -1049,8 +1028,9 @@ function initAudio() {
   }
 }
 
+// COMMIT 22: SOUND ENABLE CHECK
 function playTone(frequency, duration = 0.12, type = 'sine', volume = 0.045) {
-  if (!audioContext) return;
+  if (!soundEnabled || !audioContext) return;
 
   const oscillator = audioContext.createOscillator();
   const gain = audioContext.createGain();
@@ -1076,7 +1056,7 @@ function playPickupSound() {
 function playCollectSound() {
   playTone(660, 0.10, 'sine', 0.04);
 
-  if (audioContext) {
+  if (audioContext && soundEnabled) {
     setTimeout(() => playTone(880, 0.12, 'sine', 0.035), 75);
   }
 }
@@ -1084,7 +1064,7 @@ function playCollectSound() {
 function playComboSound(multiplier) {
   playTone(500 + multiplier * 100, 0.15, 'triangle', 0.05);
 
-  if (multiplier >= 3 && audioContext) {
+  if (multiplier >= 3 && audioContext && soundEnabled) {
     setTimeout(() => {
       playTone(850 + multiplier * 50, 0.18, 'triangle', 0.04);
     }, 100);
@@ -1094,7 +1074,7 @@ function playComboSound(multiplier) {
 function playLevelCompleteSound() {
   playTone(523, 0.18, 'triangle', 0.05);
 
-  if (audioContext) {
+  if (audioContext && soundEnabled) {
     setTimeout(() => playTone(659, 0.18, 'triangle', 0.05), 150);
     setTimeout(() => playTone(784, 0.28, 'triangle', 0.05), 300);
   }
@@ -1463,7 +1443,7 @@ function overlay() {
   ctx.fillText('Press R to restart', W / 2, H / 2 + 10);
 }
 
-// COMPLETE LEVEL AND APPLY TIME BONUS
+// COMPLETE LEVEL
 function completeLevel() {
   completionTime = levelTime;
 
@@ -1475,9 +1455,7 @@ function completeLevel() {
   levelBonus = remainingSeconds * BONUS_PER_SECOND;
   score += levelBonus;
 
-  // COMMIT 21: LEVEL COMPLETION ACHIEVEMENT
   unlockAchievement('champion');
-
   updateHighScore();
 
   timerRunning = false;
@@ -1506,9 +1484,7 @@ function handleOreDelivery() {
     if (index !== -1) {
       carriedOre = ores.splice(index, 1)[0];
 
-      // COMMIT 21: FIRST PICKUP ACHIEVEMENT
       unlockAchievement('pickup');
-
       updateInventory();
       playPickupSound();
 
@@ -1538,7 +1514,6 @@ function handleOreDelivery() {
         deliveredOres++;
         deliveredByType[deliveredType]++;
 
-        // COMMIT 21: FIRST DELIVERY ACHIEVEMENT
         unlockAchievement('delivery');
 
         const earnedMultiplier = registerComboDelivery();
@@ -1597,7 +1572,6 @@ function update() {
     Math.min(H - player.r, player.y + dy * player.speed)
   );
 
-  // OBSTACLE COLLISION
   obstacles.forEach(o => {
     let vx = player.x - o.x;
     let vy = player.y - o.y;
@@ -1613,7 +1587,7 @@ function update() {
   handleOreDelivery();
 }
 
-// GAME LOOP WITH TIMER AND COMBO
+// GAME LOOP
 function loop(timestamp) {
   if (gameState === 'playing' && !isPaused && timerRunning) {
     if (timerLastFrame !== 0) {
@@ -1664,6 +1638,22 @@ document.getElementById('pause').addEventListener('click', () => {
 
   document.getElementById('pause').textContent =
     isPaused ? 'Resume' : 'Pause';
+});
+
+// COMMIT 22: SOUND TOGGLE BUTTON
+soundToggle.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+
+  saveSoundPreference();
+  updateSoundButton();
+
+  if (soundEnabled) {
+    initAudio();
+    playTone(700, 0.15, 'triangle', 0.05);
+    status.textContent = 'Sound enabled!';
+  } else {
+    status.textContent = 'Sound muted!';
+  }
 });
 
 // NEXT LEVEL
@@ -1734,6 +1724,7 @@ status.textContent = 'Welcome! Press Start Game to play';
 updateTimerDisplay();
 updateComboDisplay();
 updateAchievementDisplay();
+updateSoundButton();
 
 loop();
 
