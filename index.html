@@ -44,7 +44,7 @@ canvas {
   touch-action: none;
 }
 
-/* COMMIT 18: ORE INVENTORY TRACKER */
+/* COMMIT 18: ORE INVENTORY */
 .inventory-section {
   margin-top: 12px;
   padding: 12px;
@@ -95,7 +95,6 @@ canvas {
 }
 
 .inventory-item strong { font-size: 20px; }
-
 .copper-count { color: #d98b56; }
 .jade-count { color: #67c38c; }
 .gold-count { color: #e9c76b; }
@@ -138,6 +137,37 @@ canvas {
 }
 
 #time-bonus-info {
+  color: #67c38c;
+  font-size: 11px;
+  text-align: right;
+}
+
+/* COMMIT 20: COMBO STREAK */
+.combo-section {
+  margin-top: 12px;
+  padding: 12px;
+  background: #172922;
+  border: 1px solid #8c7041;
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.combo-label {
+  color: #e9d8a8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#combo-streak {
+  color: #e9c76b;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+#combo-message {
   color: #67c38c;
   font-size: 11px;
   text-align: right;
@@ -248,9 +278,11 @@ small { color: #c7d1c6; }
   #status { width: 100%; font-size: 13px; }
   .controls small { font-size: 11px; }
   .controls button { min-width: 100px; }
+
   .progress-section,
   .inventory-section,
-  .timer-section { margin-top: 10px; }
+  .timer-section,
+  .combo-section { margin-top: 10px; }
 }
 
 @media (max-width: 350px) {
@@ -275,7 +307,6 @@ small { color: #c7d1c6; }
 
 <canvas id="game" width="900" height="560" aria-label="Bonsai Centrifuge game"></canvas>
 
-<!-- COMMIT 18: ORE INVENTORY TRACKER -->
 <div class="inventory-section">
   <div class="inventory-heading">
     <strong>📦 ORE INVENTORY</strong>
@@ -287,12 +318,10 @@ small { color: #c7d1c6; }
       <span>🟠 COPPER</span>
       <strong class="copper-count" id="copper-count">0</strong>
     </div>
-
     <div class="inventory-item">
       <span>🟢 JADE</span>
       <strong class="jade-count" id="jade-count">0</strong>
     </div>
-
     <div class="inventory-item">
       <span>🟡 GOLD</span>
       <strong class="gold-count" id="gold-count">0</strong>
@@ -302,13 +331,21 @@ small { color: #c7d1c6; }
   <div id="carrying-status">Currently carrying: Nothing</div>
 </div>
 
-<!-- COMMIT 19: LEVEL TIMER -->
 <div class="timer-section">
   <div>
     <div class="timer-label">⏱ LEVEL TIME</div>
     <div id="level-timer">00:00</div>
   </div>
   <div id="time-bonus-info">Finish within 120 seconds<br>Earn time bonus points!</div>
+</div>
+
+<!-- COMMIT 20: COMBO STREAK DISPLAY -->
+<div class="combo-section">
+  <div>
+    <div class="combo-label">🔥 COMBO STREAK</div>
+    <div id="combo-streak">0x</div>
+  </div>
+  <div id="combo-message">Deliver ores consecutively<br>Build your multiplier!</div>
 </div>
 
 <div class="progress-section">
@@ -361,9 +398,12 @@ const goldCount = document.getElementById('gold-count');
 const inventoryTotal = document.getElementById('inventory-total');
 const carryingStatus = document.getElementById('carrying-status');
 
-// COMMIT 19: TIMER ELEMENTS
 const timerDisplay = document.getElementById('level-timer');
 const timeBonusInfo = document.getElementById('time-bonus-info');
+
+// COMMIT 20: COMBO ELEMENTS
+const comboDisplay = document.getElementById('combo-streak');
+const comboMessage = document.getElementById('combo-message');
 
 const W = canvas.width;
 const H = canvas.height;
@@ -390,7 +430,6 @@ let frame = 0;
 let audioContext = null;
 let particles = [];
 
-// COMMIT 19: TIMER VARIABLES
 const BONUS_TIME_LIMIT = 120;
 const BONUS_PER_SECOND = 2;
 
@@ -399,6 +438,14 @@ let timerRunning = false;
 let timerLastFrame = 0;
 let levelBonus = 0;
 let completionTime = 0;
+
+// COMMIT 20: COMBO VARIABLES
+const MAX_COMBO = 5;
+const COMBO_TIMEOUT = 15;
+
+let comboStreak = 0;
+let comboMultiplier = 1;
+let lastComboDeliveryTime = null;
 
 const colors = {
   copper: '#d98b56',
@@ -412,7 +459,6 @@ const collectors = [
   {x:840, y:430, type:'gold'}
 ];
 
-// COMMIT 19: FORMAT TIMER
 function formatTime(seconds) {
   const totalSeconds = Math.floor(seconds);
   const minutes = Math.floor(totalSeconds / 60);
@@ -421,7 +467,6 @@ function formatTime(seconds) {
   return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
 }
 
-// COMMIT 19: UPDATE TIMER DISPLAY
 function updateTimerDisplay() {
   timerDisplay.textContent = formatTime(levelTime);
 
@@ -436,6 +481,62 @@ function updateTimerDisplay() {
   } else {
     timeBonusInfo.innerHTML =
       'Time bonus completed<br>Keep collecting ores!';
+  }
+}
+
+// COMMIT 20: RESET COMBO
+function resetCombo() {
+  comboStreak = 0;
+  comboMultiplier = 1;
+  lastComboDeliveryTime = null;
+  updateComboDisplay();
+}
+
+// COMMIT 20: UPDATE COMBO DISPLAY
+function updateComboDisplay() {
+  comboDisplay.textContent = `${comboMultiplier}x`;
+
+  if (comboStreak === 0) {
+    comboDisplay.textContent = '0x';
+    comboMessage.innerHTML =
+      'Deliver ores consecutively<br>Build your multiplier!';
+  } else if (comboMultiplier === MAX_COMBO) {
+    comboMessage.innerHTML =
+      `MAX COMBO! 🔥<br>${comboStreak} successful deliveries`;
+  } else {
+    comboMessage.innerHTML =
+      `${comboStreak} deliveries in a row<br>Next: ${Math.min(comboMultiplier + 1, MAX_COMBO)}x`;
+  }
+}
+
+// COMMIT 20: REGISTER SUCCESSFUL DELIVERY
+function registerComboDelivery() {
+  if (
+    lastComboDeliveryTime !== null &&
+    levelTime - lastComboDeliveryTime > COMBO_TIMEOUT
+  ) {
+    comboStreak = 0;
+  }
+
+  comboStreak++;
+
+  comboMultiplier = Math.min(comboStreak, MAX_COMBO);
+  lastComboDeliveryTime = levelTime;
+
+  score += comboMultiplier;
+
+  updateComboDisplay();
+  return comboMultiplier;
+}
+
+// COMMIT 20: CHECK COMBO TIMEOUT
+function checkComboTimeout() {
+  if (
+    comboStreak > 0 &&
+    lastComboDeliveryTime !== null &&
+    levelTime - lastComboDeliveryTime > COMBO_TIMEOUT
+  ) {
+    resetCombo();
   }
 }
 
@@ -509,7 +610,7 @@ function updateHighScore() {
   }
 }
 
-// COMMIT 18: UPDATE ORE INVENTORY
+// ORE INVENTORY
 function updateInventory() {
   copperCount.textContent = deliveredByType.copper;
   jadeCount.textContent = deliveredByType.jade;
@@ -573,13 +674,11 @@ function getObjectiveTarget() {
   return null;
 }
 
-// OBJECTIVE GUIDANCE SYSTEM
+// OBJECTIVE GUIDANCE
 function getObjectiveHint() {
   const target = getObjectiveTarget();
 
-  if (!target) {
-    return 'All ores collected!';
-  }
+  if (!target) return 'All ores collected!';
 
   const distance = Math.round(
     Math.hypot(player.x - target.x, player.y - target.y)
@@ -592,7 +691,7 @@ function getObjectiveHint() {
   return `Next: ${target.type.toUpperCase()} Ore · ${distance}px away`;
 }
 
-// COMMIT 17: DIRECTIONAL NAVIGATION ARROW
+// DIRECTIONAL NAVIGATION ARROW
 function drawNavigationArrow() {
   const target = getObjectiveTarget();
 
@@ -602,16 +701,12 @@ function drawNavigationArrow() {
   const dy = target.y - player.y;
   const angle = Math.atan2(dy, dx);
 
-  const arrowX = player.x;
-  const arrowY = player.y - 34;
-
   ctx.save();
-  ctx.translate(arrowX, arrowY);
+  ctx.translate(player.x, player.y - 34);
   ctx.rotate(angle);
 
   ctx.shadowColor = '#f5d58b';
   ctx.shadowBlur = 15;
-
   ctx.fillStyle = '#f5d58b';
   ctx.strokeStyle = '#fff4d4';
   ctx.lineWidth = 1.5;
@@ -625,7 +720,6 @@ function drawNavigationArrow() {
 
   ctx.fill();
   ctx.stroke();
-
   ctx.restore();
 
   ctx.save();
@@ -643,7 +737,7 @@ function drawNavigationArrow() {
   ctx.restore();
 }
 
-// MINI MAP SYSTEM
+// MINI MAP
 function drawMiniMap() {
   const mapX = 700;
   const mapY = 18;
@@ -771,6 +865,16 @@ function playCollectSound() {
   }
 }
 
+function playComboSound(multiplier) {
+  playTone(500 + multiplier * 100, 0.15, 'triangle', 0.05);
+
+  if (multiplier >= 3 && audioContext) {
+    setTimeout(() => {
+      playTone(850 + multiplier * 50, 0.18, 'triangle', 0.04);
+    }, 100);
+  }
+}
+
 function playLevelCompleteSound() {
   playTone(523, 0.18, 'triangle', 0.05);
 
@@ -784,9 +888,7 @@ function playLevelCompleteSound() {
 function setup(l, resetScore = true) {
   level = l;
 
-  if (resetScore) {
-    score = 0;
-  }
+  if (resetScore) score = 0;
 
   gameState = 'playing';
   isPaused = false;
@@ -796,13 +898,15 @@ function setup(l, resetScore = true) {
   carriedOre = null;
   deliveredOres = 0;
 
-  // COMMIT 19: RESET TIMER FOR NEW LEVEL
   levelTime = 0;
   levelBonus = 0;
   completionTime = 0;
   timerRunning = true;
   timerLastFrame = 0;
   updateTimerDisplay();
+
+  // COMMIT 20: RESET COMBO FOR NEW LEVEL
+  resetCombo();
 
   deliveredByType = {
     copper: 0,
@@ -994,10 +1098,14 @@ function draw() {
   ctx.font = 'bold 14px sans-serif';
   ctx.fillText(getObjectiveHint(), 20, 153);
 
-  // COMMIT 19: TIMER ON GAME CANVAS
   ctx.fillStyle = '#e9c76b';
   ctx.font = 'bold 16px sans-serif';
   ctx.fillText(`Time: ${formatTime(levelTime)}`, 20, 178);
+
+  // COMMIT 20: COMBO HUD
+  ctx.fillStyle = '#e9c76b';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(`Combo: ${comboMultiplier}x`, 20, 203);
 
   drawMiniMap();
 
@@ -1087,11 +1195,11 @@ function overlay() {
 
     ctx.fillStyle = '#e9c76b';
     ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(`Score: ${score}`, W / 2, H / 2 + 103);
+    ctx.fillText(`Final Combo: ${comboMultiplier}x`, W / 2, H / 2 + 103);
 
     ctx.fillStyle = '#67c38c';
     ctx.font = 'bold 18px sans-serif';
-    ctx.fillText(`High Score: ${highScore}`, W / 2, H / 2 + 137);
+    ctx.fillText(`Score: ${score}  ·  High Score: ${highScore}`, W / 2, H / 2 + 137);
 
     ctx.fillStyle = '#f5e5c0';
     ctx.font = '16px sans-serif';
@@ -1121,16 +1229,16 @@ function overlay() {
     ctx.fillText(`Time Bonus: +${levelBonus}`, W / 2, H / 2 + 55);
 
     ctx.fillStyle = '#e9c76b';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText(`Final Score: ${score}`, W / 2, H / 2 + 95);
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(`Final Combo: ${comboMultiplier}x`, W / 2, H / 2 + 95);
 
     ctx.fillStyle = '#67c38c';
     ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(`Personal Best: ${highScore}`, W / 2, H / 2 + 132);
+    ctx.fillText(`Final Score: ${score}`, W / 2, H / 2 + 132);
 
     ctx.fillStyle = '#f5e5c0';
     ctx.font = '17px sans-serif';
-    ctx.fillText('Amazing work! Press R to play again', W / 2, H / 2 + 170);
+    ctx.fillText(`Personal Best: ${highScore} · Press R to play again`, W / 2, H / 2 + 170);
     return;
   }
 
@@ -1142,7 +1250,7 @@ function overlay() {
   ctx.fillText('Press R to restart', W / 2, H / 2 + 10);
 }
 
-// COMMIT 19: COMPLETE LEVEL AND APPLY BONUS
+// COMPLETE LEVEL AND APPLY TIME BONUS
 function completeLevel() {
   completionTime = levelTime;
 
@@ -1210,7 +1318,9 @@ function handleOreDelivery() {
 
         deliveredOres++;
         deliveredByType[deliveredType]++;
-        score++;
+
+        // COMMIT 20: APPLY COMBO MULTIPLIER
+        const earnedMultiplier = registerComboDelivery();
 
         updateProgress();
 
@@ -1218,9 +1328,10 @@ function handleOreDelivery() {
         updateInventory();
 
         playCollectSound();
+        playComboSound(earnedMultiplier);
 
         status.textContent =
-          `${deliveredType.toUpperCase()} delivered successfully!`;
+          `${deliveredType.toUpperCase()} delivered! ${earnedMultiplier}x COMBO · +${earnedMultiplier} points`;
 
         if (deliveredOres === totalOres) {
           completeLevel();
@@ -1281,7 +1392,7 @@ function update() {
   handleOreDelivery();
 }
 
-// COMMIT 19: GAME LOOP WITH TIMER
+// GAME LOOP WITH TIMER AND COMBO
 function loop(timestamp) {
   if (gameState === 'playing' && !isPaused && timerRunning) {
     if (timerLastFrame !== 0) {
@@ -1292,6 +1403,9 @@ function loop(timestamp) {
 
       levelTime += delta;
       updateTimerDisplay();
+
+      // COMMIT 20: RESET COMBO AFTER TIMEOUT
+      checkComboTimeout();
     }
 
     timerLastFrame = timestamp;
@@ -1327,9 +1441,7 @@ document.getElementById('pause').addEventListener('click', () => {
 
   isPaused = !isPaused;
 
-  if (isPaused) {
-    timerLastFrame = 0;
-  }
+  if (isPaused) timerLastFrame = 0;
 
   document.getElementById('pause').textContent =
     isPaused ? 'Resume' : 'Pause';
@@ -1401,6 +1513,8 @@ document.getElementById('start-game').style.display = 'inline-block';
 status.textContent = 'Welcome! Press Start Game to play';
 
 updateTimerDisplay();
+updateComboDisplay();
+
 loop();
 
 })();
