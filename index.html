@@ -47,6 +47,44 @@ canvas {
   touch-action: none;
 }
 
+/* LEVEL PROGRESS BAR */
+.progress-section {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: #172922;
+  border: 1px solid #496452;
+  border-radius: 10px;
+}
+
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#progress-label { color: #e9d8a8; }
+#progress-count { color: #67c38c; }
+
+.progress-track {
+  width: 100%;
+  height: 12px;
+  background: #30483a;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+#progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #67c38c, #e9c76b);
+  border-radius: 20px;
+  transition: width 0.35s ease;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -115,6 +153,7 @@ small { color: #c7d1c6; }
   #status { width: 100%; font-size: 13px; }
   .controls small { font-size: 11px; }
   .controls button { min-width: 100px; }
+  .progress-section { margin-top: 10px; }
 }
 
 @media (max-width: 350px) {
@@ -138,6 +177,17 @@ small { color: #c7d1c6; }
 <div class="panel">
 
 <canvas id="game" width="900" height="560" aria-label="Bonsai Centrifuge game"></canvas>
+
+<!-- LEVEL PROGRESS -->
+<div class="progress-section">
+  <div class="progress-info">
+    <span id="progress-label">Level 1 Progress</span>
+    <span id="progress-count">0 / 4 Ores</span>
+  </div>
+  <div class="progress-track">
+    <div id="progress-fill"></div>
+  </div>
+</div>
 
 <div class="mobile-controls">
   <div class="control-pad">
@@ -169,6 +219,10 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const status = document.getElementById('status');
 
+const progressFill = document.getElementById('progress-fill');
+const progressLabel = document.getElementById('progress-label');
+const progressCount = document.getElementById('progress-count');
+
 const W = canvas.width;
 const H = canvas.height;
 
@@ -177,6 +231,7 @@ let player;
 let ores;
 let obstacles;
 let score = 0;
+let totalOres = 0;
 let gameState = 'start';
 let isPaused = false;
 let keys = {};
@@ -206,9 +261,25 @@ function updateHighScore() {
   }
 }
 
+// LEVEL PROGRESS SYSTEM
+function updateProgress() {
+  const collected = totalOres - ores.length;
+  const percentage = totalOres > 0
+    ? Math.round((collected / totalOres) * 100)
+    : 0;
+
+  progressLabel.textContent = `Level ${level} Progress`;
+  progressCount.textContent =
+    `${collected} / ${totalOres} Ores · ${percentage}%`;
+
+  progressFill.style.width = `${percentage}%`;
+}
+
 // SOUND EFFECTS
 function initAudio() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
   if (!AudioContextClass) return;
 
   if (!audioContext) {
@@ -299,6 +370,9 @@ function setup(l, resetScore = true) {
     {x:530,y:410,type:'jade',r:12},
     {x:700,y:290,type:'gold',r:12}
   ];
+
+  totalOres = ores.length;
+  updateProgress();
 
   obstacles = l === 1 ? [
     {x:390,y:280,r:45},
@@ -391,7 +465,6 @@ function draw() {
   ctx.font = 'bold 16px sans-serif';
   ctx.fillText(`Score: ${score}`,20,82);
 
-  // HIGH SCORE HUD
   ctx.fillStyle = '#67c38c';
   ctx.font = 'bold 16px sans-serif';
   ctx.fillText(`High Score: ${highScore}`,20,108);
@@ -551,22 +624,26 @@ function update() {
     }
   });
 
-  // Ore collection
+  // ORE COLLECTION
+  const previousOreCount = ores.length;
+
   ores = ores.filter(o => {
     let d = Math.hypot(player.x-o.x,player.y-o.y);
 
     if(d < player.r+o.r) {
       score++;
-
-      // Save new high score
       updateHighScore();
-
       playCollectSound();
       return false;
     }
 
     return true;
   });
+
+  // Update progress only when an ore is collected
+  if (ores.length !== previousOreCount) {
+    updateProgress();
+  }
 
   status.textContent = `Level ${level} · ${ores.length} ores remaining`;
 
@@ -614,13 +691,13 @@ document.getElementById('pause').addEventListener('click', () => {
   if (gameState !== 'playing') return;
 
   isPaused = !isPaused;
-  document.getElementById('pause').textContent = isPaused ? 'Resume' : 'Pause';
+  document.getElementById('pause').textContent =
+    isPaused ? 'Resume' : 'Pause';
 });
 
 // NEXT LEVEL
 document.getElementById('next-level').addEventListener('click', () => {
   if (gameState === 'won' && level === 1) {
-    // Keep Level 1 score when starting Level 2
     setup(2, false);
   }
 });
