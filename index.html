@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -208,9 +207,7 @@ canvas {
 }
 
 /* COMMIT 23: LIFETIME STATISTICS */
-.stats-section {
-  border-color: #8c7041;
-}
+.stats-section { border-color: #8c7041; }
 
 #stats-total {
   color: #67c38c;
@@ -462,7 +459,6 @@ small { color: #c7d1c6; }
   <div class="achievement-toast" id="achievement-toast"></div>
 </div>
 
-<!-- COMMIT 23: LIFETIME STATISTICS -->
 <div class="stats-section">
   <div class="stats-heading">
     <strong>📊 LIFETIME STATISTICS</strong>
@@ -1500,26 +1496,122 @@ function drawCollector(x, y, type) {
   ctx.restore();
 }
 
+// COMMIT 24: ENHANCED START SCREEN
+function drawStartScreen() {
+  const pulse = 1 + Math.sin(frame * 0.06) * 0.035;
+
+  ctx.fillStyle = 'rgba(5, 17, 11, 0.91)';
+  ctx.fillRect(0, 0, W, H);
+
+  // Decorative border
+  ctx.save();
+  ctx.strokeStyle = '#d5ae70';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(95, 35, 710, 490);
+
+  ctx.strokeStyle = '#496452';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(105, 45, 690, 470);
+  ctx.restore();
+
+  // Title
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#d5ae70';
+  ctx.shadowBlur = 20;
+  ctx.fillStyle = '#e9c76b';
+  ctx.font = `bold ${Math.round(43 * pulse)}px sans-serif`;
+  ctx.fillText('🌿 BONSAI CENTRIFUGE', W / 2, 115);
+  ctx.restore();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f5e5c0';
+  ctx.font = '18px sans-serif';
+  ctx.fillText('A peaceful ore collection adventure', W / 2, 153);
+
+  // Objective card
+  ctx.fillStyle = '#20372b';
+  ctx.strokeStyle = '#8c7041';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(175, 183, 550, 92, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#e9c76b';
+  ctx.font = 'bold 17px sans-serif';
+  ctx.fillText('🎯 YOUR MISSION', W / 2, 211);
+
+  ctx.fillStyle = '#f5e5c0';
+  ctx.font = '15px sans-serif';
+  ctx.fillText('Collect every ore and deliver it to its matching collector ring.', W / 2, 239);
+  ctx.fillText('Copper → Copper  |  Jade → Jade  |  Gold → Gold', W / 2, 260);
+
+  // Controls card
+  ctx.fillStyle = '#20372b';
+  ctx.strokeStyle = '#496452';
+  ctx.beginPath();
+  ctx.roundRect(175, 292, 265, 112, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#e9c76b';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText('⌨️ CONTROLS', 307, 319);
+
+  ctx.fillStyle = '#f5e5c0';
+  ctx.font = '13px sans-serif';
+  ctx.fillText('Keyboard: WASD / Arrow Keys', 307, 348);
+  ctx.fillText('Mobile: Use the direction buttons', 307, 372);
+  ctx.fillText('Press R anytime to restart', 307, 392);
+
+  // Tips card
+  ctx.fillStyle = '#20372b';
+  ctx.strokeStyle = '#496452';
+  ctx.beginPath();
+  ctx.roundRect(460, 292, 265, 112, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#e9c76b';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText('✨ GAME TIPS', 592, 319);
+
+  ctx.fillStyle = '#f5e5c0';
+  ctx.font = '13px sans-serif';
+  ctx.fillText('Follow the arrow to find your target.', 592, 348);
+  ctx.fillText('Build combos for extra points.', 592, 372);
+  ctx.fillText('Finish quickly for time bonuses.', 592, 392);
+
+  // Records
+  ctx.fillStyle = '#67c38c';
+  ctx.font = 'bold 17px sans-serif';
+  ctx.fillText(`PERSONAL BEST: ${highScore}`, W / 2, 448);
+
+  ctx.fillStyle = '#e9d8a8';
+  ctx.font = '13px sans-serif';
+  ctx.fillText(
+    `Ores delivered: ${lifetimeStats.totalOres}   ·   Levels completed: ${lifetimeStats.levelsCompleted}   ·   Games won: ${lifetimeStats.gamesWon}`,
+    W / 2,
+    477
+  );
+
+  ctx.fillStyle = '#e9c76b';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText('Press ENTER or tap START GAME to begin', W / 2, 505);
+}
+
 // COMPLETION SCREEN
 function overlay() {
+  if (gameState === 'start') {
+    drawStartScreen();
+    return;
+  }
+
   ctx.fillStyle = '#07130ddd';
   ctx.fillRect(0, 0, W, H);
 
   ctx.textAlign = 'center';
-
-  if (gameState === 'start') {
-    ctx.fillStyle = '#f5e5c0';
-    ctx.font = 'bold 40px sans-serif';
-    ctx.fillText('BONSAI CENTRIFUGE', W / 2, H / 2 - 35);
-
-    ctx.font = '20px sans-serif';
-    ctx.fillText('Deliver every ore to its matching collector!', W / 2, H / 2 + 10);
-
-    ctx.fillStyle = '#67c38c';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(`Personal Best: ${highScore}`, W / 2, H / 2 + 55);
-    return;
-  }
 
   if (gameState === 'won') {
     ctx.fillStyle = '#e9c76b';
@@ -1675,9 +1767,7 @@ function handleOreDelivery() {
         deliveredOres++;
         deliveredByType[deliveredType]++;
 
-        // COMMIT 23: SAVE LIFETIME DELIVERY
         recordLifetimeDelivery();
-
         unlockAchievement('delivery');
 
         const earnedMultiplier = registerComboDelivery();
@@ -1772,25 +1862,31 @@ function loop(timestamp) {
 
   if (!isPaused && gameState === 'playing') {
     update();
+  } else if (gameState === 'start') {
+    frame++;
   }
 
   draw();
   requestAnimationFrame(loop);
 }
 
-// START BUTTON
-document.getElementById('start-game').addEventListener('click', () => {
+// COMMIT 24: START GAME ACTION
+function startGame() {
+  if (gameState !== 'start') return;
+
   initAudio();
 
-  if (gameState === 'start') {
-    gameState = 'playing';
-    timerRunning = true;
-    timerLastFrame = 0;
+  gameState = 'playing';
+  timerRunning = true;
+  timerLastFrame = 0;
 
-    document.getElementById('start-game').style.display = 'none';
-    status.textContent = `Level ${level} · Follow the arrow to find an ore`;
-  }
-});
+  document.getElementById('start-game').style.display = 'none';
+
+  status.textContent =
+    `Level ${level} · Follow the arrow to find an ore`;
+}
+
+document.getElementById('start-game').addEventListener('click', startGame);
 
 // PAUSE AND RESUME
 document.getElementById('pause').addEventListener('click', () => {
@@ -1804,7 +1900,7 @@ document.getElementById('pause').addEventListener('click', () => {
     isPaused ? 'Resume' : 'Pause';
 });
 
-// COMMIT 22: SOUND TOGGLE BUTTON
+// SOUND TOGGLE BUTTON
 soundToggle.addEventListener('click', () => {
   soundEnabled = !soundEnabled;
 
@@ -1839,7 +1935,10 @@ window.addEventListener('keydown', e => {
     setup(level);
   }
 
-  if (e.key === 'Enter' && gameState === 'won') {
+  // COMMIT 24: ENTER STARTS GAME FROM START SCREEN
+  if (e.key === 'Enter' && gameState === 'start') {
+    startGame();
+  } else if (e.key === 'Enter' && gameState === 'won') {
     setup(2, false);
   }
 });
