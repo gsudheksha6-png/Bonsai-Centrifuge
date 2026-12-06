@@ -1,343 +1,149 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Bonsai Centrifuge</title>
-
 <style>
 * { box-sizing: border-box; }
-
 body {
-  margin: 0;
-  background: #12201b;
-  color: #f3ead7;
+  margin: 0; background: #12201b; color: #f3ead7;
   font-family: system-ui, Arial, sans-serif;
-  display: flex;
-  min-height: 100vh;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
+  display: flex; min-height: 100vh; align-items: center;
+  justify-content: center; padding: 18px;
 }
-
 main { width: min(960px, 100%); }
 header { text-align: center; margin-bottom: 12px; }
 h1 { margin: 0; color: #d9b779; letter-spacing: 1px; }
 header p { margin: 5px; color: #c8d2c6; }
-
 .panel {
-  background: #1d3028;
-  border: 1px solid #496452;
-  border-radius: 16px;
-  padding: 14px;
-  box-shadow: 0 12px 35px #0005;
+  background: #1d3028; border: 1px solid #496452;
+  border-radius: 16px; padding: 14px; box-shadow: 0 12px 35px #0005;
 }
-
 canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #172922;
-  border-radius: 10px;
-  border: 1px solid #496452;
-  touch-action: none;
+  display: block; width: 100%; height: auto;
+  background: #172922; border-radius: 10px;
+  border: 1px solid #496452; touch-action: none;
 }
-
-.inventory-section,
-.achievement-section,
-.stats-section {
-  margin-top: 12px;
-  padding: 12px;
-  background: #172922;
-  border: 1px solid #496452;
-  border-radius: 10px;
+.inventory-section,.achievement-section,.stats-section {
+  margin-top: 12px; padding: 12px; background: #172922;
+  border: 1px solid #496452; border-radius: 10px;
 }
-
-.inventory-heading,
-.achievement-heading,
-.stats-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-  gap: 8px;
+.inventory-heading,.achievement-heading,.stats-heading {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px; gap: 8px;
 }
-
-.inventory-heading strong,
-.achievement-heading strong,
-.stats-heading strong {
-  color: #e9d8a8;
-  font-size: 13px;
-  letter-spacing: 0.5px;
+.inventory-heading strong,.achievement-heading strong,.stats-heading strong {
+  color: #e9d8a8; font-size: 13px; letter-spacing: .5px;
 }
-
-#inventory-total,
-#achievement-total {
-  color: #67c38c;
-  font-size: 12px;
-  font-weight: 700;
+#inventory-total,#achievement-total,#stats-total {
+  color: #67c38c; font-size: 12px; font-weight: 700;
 }
-
-.inventory-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+.inventory-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.inventory-item,.achievement-item,.stats-item {
+  background: #243b30; border: 1px solid #496452;
+  border-radius: 8px; padding: 9px 5px; text-align: center;
 }
-
-.inventory-item {
-  background: #243b30;
-  border: 1px solid #496452;
-  border-radius: 8px;
-  padding: 9px 5px;
-  text-align: center;
+.inventory-item span,.stats-item span {
+  display: block; font-size: 11px; color: #c8d2c6; margin-bottom: 4px;
 }
-
-.inventory-item span {
-  display: block;
-  font-size: 11px;
-  color: #c8d2c6;
-  margin-bottom: 4px;
-}
-
 .inventory-item strong { font-size: 20px; }
 .copper-count { color: #d98b56; }
 .jade-count { color: #67c38c; }
 .gold-count { color: #e9c76b; }
-
 #carrying-status {
-  margin-top: 9px;
-  padding: 8px;
-  background: #30483a;
-  border-radius: 7px;
-  color: #f5e5c0;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
+  margin-top: 9px; padding: 8px; background: #30483a;
+  border-radius: 7px; color: #f5e5c0; text-align: center;
+  font-size: 12px; font-weight: 700;
 }
-
-.timer-section,
-.combo-section {
-  margin-top: 12px;
-  padding: 12px;
-  background: #172922;
-  border: 1px solid #496452;
-  border-radius: 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
+.timer-section,.combo-section {
+  margin-top: 12px; padding: 12px; background: #172922;
+  border: 1px solid #496452; border-radius: 10px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
 }
-
-.timer-label,
-.combo-label {
-  color: #e9d8a8;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-#level-timer,
-#combo-streak {
-  color: #e9c76b;
-  font-size: 22px;
-  font-weight: 800;
+.timer-label,.combo-label { color: #e9d8a8; font-size: 12px; font-weight: 700; }
+#level-timer,#combo-streak {
+  color: #e9c76b; font-size: 22px; font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-
-#time-bonus-info,
-#combo-message {
-  color: #67c38c;
-  font-size: 11px;
-  text-align: right;
+#time-bonus-info,#combo-message {
+  color: #67c38c; font-size: 11px; text-align: right;
 }
-
-.combo-section { border-color: #8c7041; }
-
-.achievement-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-
+.combo-section,.stats-section { border-color: #8c7041; }
+.achievement-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; }
 .achievement-item {
-  background: #243b30;
-  border: 1px solid #496452;
-  border-radius: 8px;
-  padding: 9px 4px;
-  text-align: center;
-  opacity: 0.42;
-  transition: opacity 0.25s, border-color 0.25s;
+  padding: 9px 4px; opacity: .42;
+  transition: opacity .25s,border-color .25s;
 }
-
-.achievement-item.unlocked {
-  opacity: 1;
-  border-color: #d5ae70;
-  background: #30483a;
-}
-
-.achievement-icon {
-  display: block;
-  font-size: 22px;
-  margin-bottom: 4px;
-}
-
-.achievement-item strong {
-  display: block;
-  font-size: 10px;
-  color: #e9d8a8;
-}
-
-.achievement-item small {
-  display: block;
-  font-size: 9px;
-  margin-top: 3px;
-  color: #c8d2c6;
-}
-
+.achievement-item.unlocked { opacity: 1; border-color: #d5ae70; background: #30483a; }
+.achievement-icon { display: block; font-size: 22px; margin-bottom: 4px; }
+.achievement-item strong { display: block; font-size: 10px; color: #e9d8a8; }
+.achievement-item small { display: block; font-size: 9px; margin-top: 3px; color: #c8d2c6; }
 .achievement-toast {
-  display: none;
-  margin-top: 10px;
-  padding: 10px;
-  text-align: center;
-  background: #30483a;
-  border: 1px solid #d5ae70;
-  border-radius: 8px;
-  color: #e9c76b;
-  font-size: 12px;
-  font-weight: 800;
+  display: none; margin-top: 10px; padding: 10px; text-align: center;
+  background: #30483a; border: 1px solid #d5ae70;
+  border-radius: 8px; color: #e9c76b; font-size: 12px; font-weight: 800;
 }
-
-/* COMMIT 23: LIFETIME STATISTICS */
-.stats-section { border-color: #8c7041; }
-
-#stats-total {
-  color: #67c38c;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.stats-item {
-  background: #243b30;
-  border: 1px solid #496452;
-  border-radius: 8px;
-  padding: 11px 5px;
-  text-align: center;
-}
-
-.stats-item span {
-  display: block;
-  color: #c8d2c6;
-  font-size: 10px;
-  margin-bottom: 5px;
-}
-
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+.stats-item { padding: 11px 5px; }
+.stats-item span { font-size: 10px; }
 .stats-item strong {
-  display: block;
-  color: #e9c76b;
-  font-size: 20px;
+  display: block; color: #e9c76b; font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
-
 .progress-section {
-  margin-top: 14px;
-  padding: 10px 12px;
-  background: #172922;
-  border: 1px solid #496452;
-  border-radius: 10px;
+  margin-top: 14px; padding: 10px 12px; background: #172922;
+  border: 1px solid #496452; border-radius: 10px;
 }
-
 .progress-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 700;
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700;
 }
-
 #progress-label { color: #e9d8a8; }
 #progress-count { color: #67c38c; }
-
-.progress-track {
-  width: 100%;
-  height: 12px;
-  background: #30483a;
-  border-radius: 20px;
-  overflow: hidden;
-}
-
+.progress-track { width: 100%; height: 12px; background: #30483a; border-radius: 20px; overflow: hidden; }
 #progress-fill {
-  width: 0%;
-  height: 100%;
-  background: linear-gradient(90deg, #67c38c, #e9c76b);
-  border-radius: 20px;
-  transition: width 0.35s ease;
+  width: 0%; height: 100%; background: linear-gradient(90deg,#67c38c,#e9c76b);
+  border-radius: 20px; transition: width .35s ease;
 }
-
 .controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px;
-  align-items: center;
-  margin-top: 12px;
+  display: flex; flex-wrap: wrap; justify-content: space-between;
+  gap: 10px; align-items: center; margin-top: 12px;
 }
-
-button {
-  background: #d5ae70;
-  color: #1b281f;
-  border: 0;
-  border-radius: 9px;
-  padding: 10px 16px;
-  font-weight: 700;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+button,select {
+  background: #d5ae70; color: #1b281f; border: 0;
+  border-radius: 9px; padding: 10px 16px; font-weight: 700;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-
 button:hover { filter: brightness(1.1); }
-button:active { transform: scale(0.95); }
-
+button:active { transform: scale(.95); }
 #status { color: #e9d8a8; font-weight: 600; }
 small { color: #c7d1c6; }
-
+.difficulty-section {
+  margin-top: 12px; padding: 12px; background: #172922;
+  border: 1px solid #8c7041; border-radius: 10px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.difficulty-section label { color: #e9d8a8; font-size: 13px; font-weight: 700; }
+.difficulty-section select { min-width: 140px; }
+#difficulty-info { color: #67c38c; font-size: 11px; text-align: right; }
 .mobile-controls {
-  display: none;
-  justify-content: center;
-  align-items: center;
-  margin-top: 16px;
-  gap: 15px;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
+  display: none; justify-content: center; align-items: center;
+  margin-top: 16px; gap: 15px; touch-action: none;
+  user-select: none; -webkit-user-select: none;
 }
-
 .control-pad {
-  display: grid;
-  grid-template-columns: repeat(3, 58px);
-  grid-template-rows: repeat(2, 55px);
-  gap: 7px;
+  display: grid; grid-template-columns: repeat(3,58px);
+  grid-template-rows: repeat(2,55px); gap: 7px;
 }
-
 .mobile-controls button {
-  width: 58px;
-  height: 55px;
-  padding: 0;
-  font-size: 23px;
-  border-radius: 12px;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
+  width: 58px; height: 55px; padding: 0; font-size: 23px;
+  border-radius: 12px; touch-action: none;
+  user-select: none; -webkit-user-select: none;
 }
-
 .mobile-controls button:active { background: #f0d49b; }
-
-@media (max-width: 900px), (pointer: coarse) {
+@media (max-width:900px),(pointer:coarse) {
   body { padding: 8px; align-items: flex-start; }
   main { width: 100%; }
   h1 { font-size: 23px; }
@@ -348,158 +154,87 @@ small { color: #c7d1c6; }
   #status { width: 100%; font-size: 13px; }
   .controls small { font-size: 11px; }
   .controls button { min-width: 100px; }
-
-  .progress-section,
-  .inventory-section,
-  .timer-section,
-  .combo-section,
-  .achievement-section,
-  .stats-section { margin-top: 10px; }
-
-  .achievement-grid { grid-template-columns: repeat(3, 1fr); }
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .progress-section,.inventory-section,.timer-section,.combo-section,
+  .achievement-section,.stats-section,.difficulty-section { margin-top: 10px; }
+  .achievement-grid { grid-template-columns: repeat(3,1fr); }
+  .stats-grid { grid-template-columns: repeat(2,1fr); }
 }
-
-@media (max-width: 350px) {
-  .control-pad {
-    grid-template-columns: repeat(3, 48px);
-    grid-template-rows: repeat(2, 48px);
-  }
+@media(max-width:350px) {
+  .control-pad { grid-template-columns: repeat(3,48px); grid-template-rows: repeat(2,48px); }
   .mobile-controls button { width: 48px; height: 48px; }
+  .difficulty-section { flex-wrap: wrap; }
 }
 </style>
 </head>
-
 <body>
 <main>
-
 <header>
   <h1>🌿 Bonsai Centrifuge</h1>
   <p>Collect each ore and deliver it to its matching collector ring!</p>
 </header>
-
 <div class="panel">
-
 <canvas id="game" width="900" height="560" aria-label="Bonsai Centrifuge game"></canvas>
 
+<div class="difficulty-section">
+  <label for="difficulty-select">⚙️ GAME DIFFICULTY</label>
+  <select id="difficulty-select">
+    <option value="easy">Easy</option>
+    <option value="normal">Normal</option>
+    <option value="hard">Hard</option>
+  </select>
+  <span id="difficulty-info">Relaxed speed · 180s bonus</span>
+</div>
+
 <div class="inventory-section">
-  <div class="inventory-heading">
-    <strong>📦 ORE INVENTORY</strong>
-    <span id="inventory-total">0 / 0 Delivered</span>
-  </div>
-
+  <div class="inventory-heading"><strong>📦 ORE INVENTORY</strong><span id="inventory-total">0 / 0 Delivered</span></div>
   <div class="inventory-grid">
-    <div class="inventory-item">
-      <span>🟠 COPPER</span>
-      <strong class="copper-count" id="copper-count">0</strong>
-    </div>
-    <div class="inventory-item">
-      <span>🟢 JADE</span>
-      <strong class="jade-count" id="jade-count">0</strong>
-    </div>
-    <div class="inventory-item">
-      <span>🟡 GOLD</span>
-      <strong class="gold-count" id="gold-count">0</strong>
-    </div>
+    <div class="inventory-item"><span>🟠 COPPER</span><strong class="copper-count" id="copper-count">0</strong></div>
+    <div class="inventory-item"><span>🟢 JADE</span><strong class="jade-count" id="jade-count">0</strong></div>
+    <div class="inventory-item"><span>🟡 GOLD</span><strong class="gold-count" id="gold-count">0</strong></div>
   </div>
-
   <div id="carrying-status">Currently carrying: Nothing</div>
 </div>
 
 <div class="timer-section">
-  <div>
-    <div class="timer-label">⏱ LEVEL TIME</div>
-    <div id="level-timer">00:00</div>
-  </div>
-  <div id="time-bonus-info">Finish within 120 seconds<br>Earn time bonus points!</div>
+  <div><div class="timer-label">⏱ LEVEL TIME</div><div id="level-timer">00:00</div></div>
+  <div id="time-bonus-info">Finish within time<br>Earn bonus points!</div>
 </div>
 
 <div class="combo-section">
-  <div>
-    <div class="combo-label">🔥 COMBO STREAK</div>
-    <div id="combo-streak">0x</div>
-  </div>
+  <div><div class="combo-label">🔥 COMBO STREAK</div><div id="combo-streak">0x</div></div>
   <div id="combo-message">Deliver ores consecutively<br>Build your multiplier!</div>
 </div>
 
 <div class="achievement-section">
-  <div class="achievement-heading">
-    <strong>🏆 ACHIEVEMENTS</strong>
-    <span id="achievement-total">0 / 5 Unlocked</span>
-  </div>
-
+  <div class="achievement-heading"><strong>🏆 ACHIEVEMENTS</strong><span id="achievement-total">0 / 5 Unlocked</span></div>
   <div class="achievement-grid">
-    <div class="achievement-item" id="badge-pickup">
-      <span class="achievement-icon">📦</span>
-      <strong>First Pickup</strong>
-      <small>Collect an ore</small>
-    </div>
-    <div class="achievement-item" id="badge-delivery">
-      <span class="achievement-icon">🥉</span>
-      <strong>First Delivery</strong>
-      <small>Deliver an ore</small>
-    </div>
-    <div class="achievement-item" id="badge-combo">
-      <span class="achievement-icon">🔥</span>
-      <strong>Combo Master</strong>
-      <small>Reach 3x combo</small>
-    </div>
-    <div class="achievement-item" id="badge-perfect">
-      <span class="achievement-icon">⭐</span>
-      <strong>Perfect Combo</strong>
-      <small>Reach 5x combo</small>
-    </div>
-    <div class="achievement-item" id="badge-champion">
-      <span class="achievement-icon">🏆</span>
-      <strong>Level Champion</strong>
-      <small>Complete a level</small>
-    </div>
+    <div class="achievement-item" id="badge-pickup"><span class="achievement-icon">📦</span><strong>First Pickup</strong><small>Collect an ore</small></div>
+    <div class="achievement-item" id="badge-delivery"><span class="achievement-icon">🥉</span><strong>First Delivery</strong><small>Deliver an ore</small></div>
+    <div class="achievement-item" id="badge-combo"><span class="achievement-icon">🔥</span><strong>Combo Master</strong><small>Reach 3x combo</small></div>
+    <div class="achievement-item" id="badge-perfect"><span class="achievement-icon">⭐</span><strong>Perfect Combo</strong><small>Reach 5x combo</small></div>
+    <div class="achievement-item" id="badge-champion"><span class="achievement-icon">🏆</span><strong>Level Champion</strong><small>Complete a level</small></div>
   </div>
-
   <div class="achievement-toast" id="achievement-toast"></div>
 </div>
 
 <div class="stats-section">
-  <div class="stats-heading">
-    <strong>📊 LIFETIME STATISTICS</strong>
-    <span id="stats-total">Personal Records</span>
-  </div>
-
+  <div class="stats-heading"><strong>📊 LIFETIME STATISTICS</strong><span id="stats-total">Personal Records</span></div>
   <div class="stats-grid">
-    <div class="stats-item">
-      <span>📦 TOTAL ORES</span>
-      <strong id="stat-ores">0</strong>
-    </div>
-    <div class="stats-item">
-      <span>🎯 LEVELS DONE</span>
-      <strong id="stat-levels">0</strong>
-    </div>
-    <div class="stats-item">
-      <span>🏆 GAMES WON</span>
-      <strong id="stat-wins">0</strong>
-    </div>
-    <div class="stats-item">
-      <span>⚡ BEST TIME</span>
-      <strong id="stat-best-time">--:--</strong>
-    </div>
+    <div class="stats-item"><span>📦 TOTAL ORES</span><strong id="stat-ores">0</strong></div>
+    <div class="stats-item"><span>🎯 LEVELS DONE</span><strong id="stat-levels">0</strong></div>
+    <div class="stats-item"><span>🏆 GAMES WON</span><strong id="stat-wins">0</strong></div>
+    <div class="stats-item"><span>⚡ BEST TIME</span><strong id="stat-best-time">--:--</strong></div>
   </div>
 </div>
 
 <div class="progress-section">
-  <div class="progress-info">
-    <span id="progress-label">Level 1 Progress</span>
-    <span id="progress-count">0 / 4 Ores</span>
-  </div>
-  <div class="progress-track">
-    <div id="progress-fill"></div>
-  </div>
+  <div class="progress-info"><span id="progress-label">Level 1 Progress</span><span id="progress-count">0 / 4 Ores</span></div>
+  <div class="progress-track"><div id="progress-fill"></div></div>
 </div>
 
 <div class="mobile-controls">
   <div class="control-pad">
-    <span></span>
-    <button type="button" data-key="ArrowUp">▲</button>
-    <span></span>
+    <span></span><button type="button" data-key="ArrowUp">▲</button><span></span>
     <button type="button" data-key="ArrowLeft">◀</button>
     <button type="button" data-key="ArrowDown">▼</button>
     <button type="button" data-key="ArrowRight">▶</button>
@@ -515,1483 +250,635 @@ small { color: #c7d1c6; }
   <button id="sound-toggle">🔊 Sound ON</button>
   <button id="next-level" style="display:none;">Next Level →</button>
 </div>
-
 </div>
 </main>
 
 <script>
 (() => {
+'use strict';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const status = document.getElementById('status');
+const W = canvas.width, H = canvas.height;
 
-const progressFill = document.getElementById('progress-fill');
-const progressLabel = document.getElementById('progress-label');
-const progressCount = document.getElementById('progress-count');
+const $ = id => document.getElementById(id);
+const progressFill = $('progress-fill');
+const progressLabel = $('progress-label');
+const progressCount = $('progress-count');
+const copperCount = $('copper-count');
+const jadeCount = $('jade-count');
+const goldCount = $('gold-count');
+const inventoryTotal = $('inventory-total');
+const carryingStatus = $('carrying-status');
+const timerDisplay = $('level-timer');
+const timeBonusInfo = $('time-bonus-info');
+const comboDisplay = $('combo-streak');
+const comboMessage = $('combo-message');
+const achievementTotal = $('achievement-total');
+const achievementToast = $('achievement-toast');
+const soundToggle = $('sound-toggle');
+const difficultySelect = $('difficulty-select');
+const difficultyInfo = $('difficulty-info');
 
-const copperCount = document.getElementById('copper-count');
-const jadeCount = document.getElementById('jade-count');
-const goldCount = document.getElementById('gold-count');
-const inventoryTotal = document.getElementById('inventory-total');
-const carryingStatus = document.getElementById('carrying-status');
-
-const timerDisplay = document.getElementById('level-timer');
-const timeBonusInfo = document.getElementById('time-bonus-info');
-
-const comboDisplay = document.getElementById('combo-streak');
-const comboMessage = document.getElementById('combo-message');
-
-const achievementTotal = document.getElementById('achievement-total');
-const achievementToast = document.getElementById('achievement-toast');
-
-const soundToggle = document.getElementById('sound-toggle');
-
-const W = canvas.width;
-const H = canvas.height;
-
-let level = 1;
-let player;
-let ores = [];
-let obstacles = [];
-let score = 0;
-let totalOres = 0;
-let deliveredOres = 0;
-let carriedOre = null;
-
-let deliveredByType = {
-  copper: 0,
-  jade: 0,
-  gold: 0
+const DIFFICULTIES = {
+  easy: { label:'Easy', speed:3.8, bonusTime:180, description:'Relaxed speed · 180s bonus' },
+  normal: { label:'Normal', speed:3.3, bonusTime:120, description:'Balanced speed · 120s bonus' },
+  hard: { label:'Hard', speed:2.9, bonusTime:90, description:'Careful control · 90s bonus' }
 };
 
-let gameState = 'start';
-let isPaused = false;
-let keys = {};
-let frame = 0;
-let audioContext = null;
-let particles = [];
+let difficulty = 'normal';
+try {
+  const savedDifficulty = localStorage.getItem('bonsaiDifficulty');
+  if (DIFFICULTIES[savedDifficulty]) difficulty = savedDifficulty;
+} catch(e) {}
 
-const BONUS_TIME_LIMIT = 120;
-const BONUS_PER_SECOND = 2;
+difficultySelect.value = difficulty;
 
-let levelTime = 0;
-let timerRunning = false;
-let timerLastFrame = 0;
-let levelBonus = 0;
-let completionTime = 0;
-
-const MAX_COMBO = 5;
-const COMBO_TIMEOUT = 15;
-
-let comboStreak = 0;
-let comboMultiplier = 1;
-let lastComboDeliveryTime = null;
-
-// COMMIT 22: SOUND SETTINGS
-function loadSoundPreference() {
-  try {
-    return localStorage.getItem('bonsaiSoundEnabled') !== 'false';
-  } catch (error) {
-    return true;
-  }
+function getDifficulty() {
+  return DIFFICULTIES[difficulty];
 }
 
+function updateDifficultyDisplay() {
+  difficultyInfo.textContent = getDifficulty().description;
+  difficultySelect.value = difficulty;
+}
+
+difficultySelect.addEventListener('change', () => {
+  difficulty = DIFFICULTIES[difficultySelect.value]
+    ? difficultySelect.value : 'normal';
+  try { localStorage.setItem('bonsaiDifficulty', difficulty); } catch(e) {}
+  updateDifficultyDisplay();
+
+  if (gameState === 'start') {
+    status.textContent = `${getDifficulty().label} difficulty selected. Press Start Game!`;
+  } else {
+    status.textContent = `Difficulty saved: ${getDifficulty().label}. Restart to apply.`;
+  }
+});
+
+let level = 1, player, ores = [], obstacles = [], score = 0;
+let totalOres = 0, deliveredOres = 0, carriedOre = null;
+let deliveredByType = { copper:0, jade:0, gold:0 };
+let gameState = 'start', isPaused = false, keys = {};
+let frame = 0, audioContext = null, particles = [];
+
+let levelTime = 0, timerRunning = false, timerLastFrame = 0;
+let levelBonus = 0, completionTime = 0;
+
+const MAX_COMBO = 5, COMBO_TIMEOUT = 15;
+let comboStreak = 0, comboMultiplier = 1, lastComboDeliveryTime = null;
+
+function loadSoundPreference() {
+  try { return localStorage.getItem('bonsaiSoundEnabled') !== 'false'; }
+  catch(e) { return true; }
+}
 let soundEnabled = loadSoundPreference();
 
 function saveSoundPreference() {
-  try {
-    localStorage.setItem('bonsaiSoundEnabled', String(soundEnabled));
-  } catch (error) {
-    console.warn('Sound preference could not be saved.');
-  }
+  try { localStorage.setItem('bonsaiSoundEnabled', String(soundEnabled)); } catch(e) {}
 }
-
 function updateSoundButton() {
-  soundToggle.textContent = soundEnabled
-    ? '🔊 Sound ON'
-    : '🔇 Sound OFF';
-
-  soundToggle.style.background = soundEnabled
-    ? '#d5ae70'
-    : '#496452';
-
-  soundToggle.style.color = soundEnabled
-    ? '#1b281f'
-    : '#f3ead7';
+  soundToggle.textContent = soundEnabled ? '🔊 Sound ON' : '🔇 Sound OFF';
+  soundToggle.style.background = soundEnabled ? '#d5ae70' : '#496452';
+  soundToggle.style.color = soundEnabled ? '#1b281f' : '#f3ead7';
 }
 
-// COMMIT 23: LIFETIME STATISTICS
-const DEFAULT_STATS = {
-  totalOres: 0,
-  levelsCompleted: 0,
-  gamesWon: 0,
-  bestTime: null
-};
-
+const DEFAULT_STATS = { totalOres:0, levelsCompleted:0, gamesWon:0, bestTime:null };
 function loadLifetimeStats() {
   try {
-    const saved = JSON.parse(
-      localStorage.getItem('bonsaiLifetimeStats') || '{}'
-    );
-
+    const saved = JSON.parse(localStorage.getItem('bonsaiLifetimeStats') || '{}');
     return {
-      totalOres: Math.max(0, Number(saved.totalOres) || 0),
-      levelsCompleted: Math.max(0, Number(saved.levelsCompleted) || 0),
-      gamesWon: Math.max(0, Number(saved.gamesWon) || 0),
-      bestTime: Number.isFinite(Number(saved.bestTime)) &&
-        saved.bestTime !== null
-        ? Number(saved.bestTime)
-        : null
+      totalOres:Math.max(0,Number(saved.totalOres)||0),
+      levelsCompleted:Math.max(0,Number(saved.levelsCompleted)||0),
+      gamesWon:Math.max(0,Number(saved.gamesWon)||0),
+      bestTime:Number.isFinite(Number(saved.bestTime)) && saved.bestTime !== null
+        ? Number(saved.bestTime) : null
     };
-  } catch (error) {
-    return { ...DEFAULT_STATS };
-  }
+  } catch(e) { return {...DEFAULT_STATS}; }
 }
-
 let lifetimeStats = loadLifetimeStats();
 
 function saveLifetimeStats() {
-  try {
-    localStorage.setItem(
-      'bonsaiLifetimeStats',
-      JSON.stringify(lifetimeStats)
-    );
-  } catch (error) {
-    console.warn('Lifetime statistics could not be saved.');
-  }
+  try { localStorage.setItem('bonsaiLifetimeStats',JSON.stringify(lifetimeStats)); } catch(e) {}
 }
-
+function formatTime(seconds) {
+  const t = Math.floor(seconds);
+  return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+}
 function updateLifetimeStatsDisplay() {
-  document.getElementById('stat-ores').textContent =
-    lifetimeStats.totalOres;
-
-  document.getElementById('stat-levels').textContent =
-    lifetimeStats.levelsCompleted;
-
-  document.getElementById('stat-wins').textContent =
-    lifetimeStats.gamesWon;
-
-  document.getElementById('stat-best-time').textContent =
-    lifetimeStats.bestTime === null
-      ? '--:--'
-      : formatTime(lifetimeStats.bestTime);
-
-  document.getElementById('stats-total').textContent =
-    `${lifetimeStats.levelsCompleted} Levels Recorded`;
+  $('stat-ores').textContent = lifetimeStats.totalOres;
+  $('stat-levels').textContent = lifetimeStats.levelsCompleted;
+  $('stat-wins').textContent = lifetimeStats.gamesWon;
+  $('stat-best-time').textContent = lifetimeStats.bestTime === null ? '--:--' : formatTime(lifetimeStats.bestTime);
+  $('stats-total').textContent = `${lifetimeStats.levelsCompleted} Levels Recorded`;
 }
-
 function recordLifetimeDelivery() {
   lifetimeStats.totalOres++;
   saveLifetimeStats();
   updateLifetimeStatsDisplay();
 }
-
 function recordLevelCompletion() {
   lifetimeStats.levelsCompleted++;
-
-  if (
-    lifetimeStats.bestTime === null ||
-    completionTime < lifetimeStats.bestTime
-  ) {
+  if (lifetimeStats.bestTime === null || completionTime < lifetimeStats.bestTime) {
     lifetimeStats.bestTime = completionTime;
   }
-
   saveLifetimeStats();
   updateLifetimeStatsDisplay();
 }
-
 function recordGameWin() {
   lifetimeStats.gamesWon++;
   saveLifetimeStats();
   updateLifetimeStatsDisplay();
 }
 
-// COMMIT 21: ACHIEVEMENT DATA
 const achievementDefinitions = {
-  pickup: { element: 'badge-pickup', name: 'First Pickup' },
-  delivery: { element: 'badge-delivery', name: 'First Delivery' },
-  combo: { element: 'badge-combo', name: 'Combo Master' },
-  perfect: { element: 'badge-perfect', name: 'Perfect Combo' },
-  champion: { element: 'badge-champion', name: 'Level Champion' }
+  pickup:{element:'badge-pickup',name:'First Pickup'},
+  delivery:{element:'badge-delivery',name:'First Delivery'},
+  combo:{element:'badge-combo',name:'Combo Master'},
+  perfect:{element:'badge-perfect',name:'Perfect Combo'},
+  champion:{element:'badge-champion',name:'Level Champion'}
 };
-
 function loadAchievements() {
   try {
-    const saved = JSON.parse(
-      localStorage.getItem('bonsaiAchievements') || '{}'
-    );
-
+    const s = JSON.parse(localStorage.getItem('bonsaiAchievements') || '{}');
     return {
-      pickup: saved.pickup === true,
-      delivery: saved.delivery === true,
-      combo: saved.combo === true,
-      perfect: saved.perfect === true,
-      champion: saved.champion === true
+      pickup:s.pickup===true, delivery:s.delivery===true,
+      combo:s.combo===true, perfect:s.perfect===true, champion:s.champion===true
     };
-  } catch (error) {
-    return {
-      pickup: false,
-      delivery: false,
-      combo: false,
-      perfect: false,
-      champion: false
-    };
+  } catch(e) {
+    return {pickup:false,delivery:false,combo:false,perfect:false,champion:false};
   }
 }
-
-let achievements = loadAchievements();
-let toastTimeout = null;
+let achievements = loadAchievements(), toastTimeout = null;
 
 function saveAchievements() {
-  try {
-    localStorage.setItem(
-      'bonsaiAchievements',
-      JSON.stringify(achievements)
-    );
-  } catch (error) {
-    console.warn('Achievements could not be saved.');
-  }
+  try { localStorage.setItem('bonsaiAchievements',JSON.stringify(achievements)); } catch(e) {}
 }
-
 function updateAchievementDisplay() {
   let unlocked = 0;
-
   Object.keys(achievementDefinitions).forEach(key => {
-    const definition = achievementDefinitions[key];
-    const element = document.getElementById(definition.element);
-
-    if (achievements[key]) {
-      element.classList.add('unlocked');
-      unlocked++;
-    } else {
-      element.classList.remove('unlocked');
-    }
+    const el = $(achievementDefinitions[key].element);
+    el.classList.toggle('unlocked',achievements[key]);
+    if (achievements[key]) unlocked++;
   });
-
   achievementTotal.textContent = `${unlocked} / 5 Unlocked`;
 }
-
 function unlockAchievement(key) {
   if (!achievementDefinitions[key] || achievements[key]) return;
-
   achievements[key] = true;
   saveAchievements();
   updateAchievementDisplay();
-
-  const name = achievementDefinitions[key].name;
-
-  achievementToast.textContent = `🏆 ACHIEVEMENT UNLOCKED: ${name}!`;
+  achievementToast.textContent = `🏆 ACHIEVEMENT UNLOCKED: ${achievementDefinitions[key].name}!`;
   achievementToast.style.display = 'block';
-
   if (toastTimeout) clearTimeout(toastTimeout);
-
-  toastTimeout = setTimeout(() => {
-    achievementToast.style.display = 'none';
-  }, 3500);
-
-  playTone(780, 0.2, 'triangle', 0.055);
-
-  if (audioContext) {
-    setTimeout(() => playTone(980, 0.25, 'triangle', 0.045), 150);
-  }
+  toastTimeout = setTimeout(() => achievementToast.style.display='none',3500);
+  playTone(780,.2,'triangle',.055);
+  if (audioContext) setTimeout(() => playTone(980,.25,'triangle',.045),150);
 }
 
-const colors = {
-  copper: '#d98b56',
-  jade: '#67c38c',
-  gold: '#e9c76b'
-};
-
+const colors = {copper:'#d98b56',jade:'#67c38c',gold:'#e9c76b'};
 const collectors = [
-  {x:840, y:130, type:'copper'},
-  {x:840, y:280, type:'jade'},
-  {x:840, y:430, type:'gold'}
+  {x:840,y:130,type:'copper'},
+  {x:840,y:280,type:'jade'},
+  {x:840,y:430,type:'gold'}
 ];
-
-function formatTime(seconds) {
-  const totalSeconds = Math.floor(seconds);
-  const minutes = Math.floor(totalSeconds / 60);
-  const remainingSeconds = totalSeconds % 60;
-
-  return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
-}
 
 function updateTimerDisplay() {
   timerDisplay.textContent = formatTime(levelTime);
-
-  if (levelTime <= BONUS_TIME_LIMIT) {
-    const remaining = Math.max(
-      0,
-      BONUS_TIME_LIMIT - Math.floor(levelTime)
-    );
-
-    timeBonusInfo.innerHTML =
-      `Bonus available: +${remaining * BONUS_PER_SECOND} points<br>Finish before 120 seconds!`;
+  const limit = getDifficulty().bonusTime;
+  const remaining = Math.max(0,limit-Math.floor(levelTime));
+  if (levelTime <= limit) {
+    timeBonusInfo.innerHTML = `Bonus available: +${remaining*2} points<br>Finish before ${limit} seconds!`;
   } else {
-    timeBonusInfo.innerHTML =
-      'Time bonus completed<br>Keep collecting ores!';
+    timeBonusInfo.innerHTML = 'Time bonus completed<br>Keep collecting ores!';
   }
 }
-
-// COMBO SYSTEM
 function resetCombo() {
-  comboStreak = 0;
-  comboMultiplier = 1;
-  lastComboDeliveryTime = null;
+  comboStreak=0; comboMultiplier=1; lastComboDeliveryTime=null;
   updateComboDisplay();
 }
-
 function updateComboDisplay() {
-  comboDisplay.textContent = `${comboMultiplier}x`;
-
-  if (comboStreak === 0) {
-    comboDisplay.textContent = '0x';
-    comboMessage.innerHTML =
-      'Deliver ores consecutively<br>Build your multiplier!';
-  } else if (comboMultiplier === MAX_COMBO) {
-    comboMessage.innerHTML =
-      `MAX COMBO! 🔥<br>${comboStreak} successful deliveries`;
-  } else {
-    comboMessage.innerHTML =
-      `${comboStreak} deliveries in a row<br>Next: ${Math.min(comboMultiplier + 1, MAX_COMBO)}x`;
-  }
+  comboDisplay.textContent = comboStreak ? `${comboMultiplier}x` : '0x';
+  if (!comboStreak) comboMessage.innerHTML='Deliver ores consecutively<br>Build your multiplier!';
+  else if (comboMultiplier===MAX_COMBO) comboMessage.innerHTML=`MAX COMBO! 🔥<br>${comboStreak} successful deliveries`;
+  else comboMessage.innerHTML=`${comboStreak} deliveries in a row<br>Next: ${Math.min(comboMultiplier+1,MAX_COMBO)}x`;
 }
-
 function registerComboDelivery() {
-  if (
-    lastComboDeliveryTime !== null &&
-    levelTime - lastComboDeliveryTime > COMBO_TIMEOUT
-  ) {
-    comboStreak = 0;
-  }
-
+  if (lastComboDeliveryTime!==null && levelTime-lastComboDeliveryTime>COMBO_TIMEOUT) comboStreak=0;
   comboStreak++;
-  comboMultiplier = Math.min(comboStreak, MAX_COMBO);
-  lastComboDeliveryTime = levelTime;
-
-  score += comboMultiplier;
-
-  if (comboStreak >= 3) unlockAchievement('combo');
-  if (comboStreak >= 5) unlockAchievement('perfect');
-
+  comboMultiplier=Math.min(comboStreak,MAX_COMBO);
+  lastComboDeliveryTime=levelTime;
+  score+=comboMultiplier;
+  if(comboStreak>=3) unlockAchievement('combo');
+  if(comboStreak>=5) unlockAchievement('perfect');
   updateComboDisplay();
   return comboMultiplier;
 }
-
 function checkComboTimeout() {
-  if (
-    comboStreak > 0 &&
-    lastComboDeliveryTime !== null &&
-    levelTime - lastComboDeliveryTime > COMBO_TIMEOUT
-  ) {
-    resetCombo();
-  }
+  if(comboStreak>0 && lastComboDeliveryTime!==null && levelTime-lastComboDeliveryTime>COMBO_TIMEOUT) resetCombo();
 }
 
-// PARTICLE SYSTEM
-function createSparkles(x, y, color) {
-  for (let i = 0; i < 14; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = 1.5 + Math.random() * 3;
-
-    particles.push({
-      x,
-      y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      life: 1,
-      size: 2 + Math.random() * 3,
-      color
-    });
+function createSparkles(x,y,color) {
+  for(let i=0;i<14;i++) {
+    const a=Math.random()*Math.PI*2, s=1.5+Math.random()*3;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,size:2+Math.random()*3,color});
   }
 }
-
 function updateParticles() {
-  particles.forEach(p => {
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vx *= 0.96;
-    p.vy *= 0.96;
-    p.life -= 0.025;
-    p.size *= 0.98;
-  });
-
-  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.life-=.025;p.size*=.98;});
+  particles=particles.filter(p=>p.life>0);
 }
-
 function drawParticles() {
-  particles.forEach(p => {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, p.life);
-    ctx.fillStyle = p.color;
-    ctx.shadowColor = p.color;
-    ctx.shadowBlur = 12;
-
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
+  particles.forEach(p=>{
+    ctx.save();ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
+    ctx.shadowColor=p.color;ctx.shadowBlur=12;ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();ctx.restore();
   });
 }
 
-// HIGH SCORE SYSTEM
 function loadHighScore() {
-  try {
-    return Number(localStorage.getItem('bonsaiHighScore')) || 0;
-  } catch (error) {
-    return 0;
-  }
+  try { return Number(localStorage.getItem('bonsaiHighScore'))||0; }
+  catch(e) { return 0; }
 }
-
-let highScore = loadHighScore();
-
+let highScore=loadHighScore();
 function updateHighScore() {
-  if (score > highScore) {
-    highScore = score;
-
-    try {
-      localStorage.setItem('bonsaiHighScore', String(highScore));
-    } catch (error) {
-      console.warn('High score could not be saved.');
-    }
+  if(score>highScore) {
+    highScore=score;
+    try { localStorage.setItem('bonsaiHighScore',String(highScore)); } catch(e) {}
   }
 }
-
-// ORE INVENTORY
 function updateInventory() {
-  copperCount.textContent = deliveredByType.copper;
-  jadeCount.textContent = deliveredByType.jade;
-  goldCount.textContent = deliveredByType.gold;
-
-  inventoryTotal.textContent =
-    `${deliveredOres} / ${totalOres} Delivered`;
-
-  if (carriedOre) {
-    carryingStatus.textContent =
-      `Currently carrying: ${carriedOre.type.toUpperCase()} ORE`;
-    carryingStatus.style.color = colors[carriedOre.type];
+  copperCount.textContent=deliveredByType.copper;
+  jadeCount.textContent=deliveredByType.jade;
+  goldCount.textContent=deliveredByType.gold;
+  inventoryTotal.textContent=`${deliveredOres} / ${totalOres} Delivered`;
+  if(carriedOre) {
+    carryingStatus.textContent=`Currently carrying: ${carriedOre.type.toUpperCase()} ORE`;
+    carryingStatus.style.color=colors[carriedOre.type];
   } else {
-    carryingStatus.textContent = 'Currently carrying: Nothing';
-    carryingStatus.style.color = '#f5e5c0';
+    carryingStatus.textContent='Currently carrying: Nothing';
+    carryingStatus.style.color='#f5e5c0';
   }
 }
-
-// PROGRESS SYSTEM
 function updateProgress() {
-  const percentage = totalOres > 0
-    ? Math.round((deliveredOres / totalOres) * 100)
-    : 0;
-
-  progressLabel.textContent = `Level ${level} Progress`;
-  progressCount.textContent =
-    `${deliveredOres} / ${totalOres} Delivered · ${percentage}%`;
-
-  progressFill.style.width = `${percentage}%`;
+  const percentage=totalOres>0?Math.round(deliveredOres/totalOres*100):0;
+  progressLabel.textContent=`Level ${level} Progress`;
+  progressCount.textContent=`${deliveredOres} / ${totalOres} Delivered · ${percentage}%`;
+  progressFill.style.width=`${percentage}%`;
 }
-
-// OBJECTIVE TARGET
 function getObjectiveTarget() {
-  if (!player) return null;
-
-  if (carriedOre) {
-    return collectors.find(
-      collector => collector.type === carriedOre.type
-    ) || null;
-  }
-
-  if (ores.length > 0) {
-    let nearestOre = ores[0];
-    let nearestDistance = Infinity;
-
-    ores.forEach(ore => {
-      const distance = Math.hypot(
-        player.x - ore.x,
-        player.y - ore.y
-      );
-
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        nearestOre = ore;
-      }
-    });
-
-    return nearestOre;
-  }
-
-  return null;
+  if(!player) return null;
+  if(carriedOre) return collectors.find(c=>c.type===carriedOre.type)||null;
+  if(!ores.length) return null;
+  let nearest=ores[0], best=Infinity;
+  ores.forEach(o=>{
+    const d=Math.hypot(player.x-o.x,player.y-o.y);
+    if(d<best){best=d;nearest=o;}
+  });
+  return nearest;
 }
-
 function getObjectiveHint() {
-  const target = getObjectiveTarget();
-
-  if (!target) return 'All ores collected!';
-
-  const distance = Math.round(
-    Math.hypot(player.x - target.x, player.y - target.y)
-  );
-
-  if (carriedOre) {
-    return `Target: ${carriedOre.type.toUpperCase()} Collector · ${distance}px away`;
-  }
-
-  return `Next: ${target.type.toUpperCase()} Ore · ${distance}px away`;
+  const target=getObjectiveTarget();
+  if(!target) return 'All ores collected!';
+  const d=Math.round(Math.hypot(player.x-target.x,player.y-target.y));
+  return carriedOre?`Target: ${carriedOre.type.toUpperCase()} Collector · ${d}px away`:`Next: ${target.type.toUpperCase()} Ore · ${d}px away`;
 }
-
-// DIRECTIONAL ARROW
 function drawNavigationArrow() {
-  const target = getObjectiveTarget();
-
-  if (!target || !player || gameState !== 'playing') return;
-
-  const dx = target.x - player.x;
-  const dy = target.y - player.y;
-  const angle = Math.atan2(dy, dx);
-
-  ctx.save();
-  ctx.translate(player.x, player.y - 34);
-  ctx.rotate(angle);
-
-  ctx.shadowColor = '#f5d58b';
-  ctx.shadowBlur = 15;
-  ctx.fillStyle = '#f5d58b';
-  ctx.strokeStyle = '#fff4d4';
-  ctx.lineWidth = 1.5;
-
-  ctx.beginPath();
-  ctx.moveTo(17, 0);
-  ctx.lineTo(-7, -8);
-  ctx.lineTo(-3, 0);
-  ctx.lineTo(-7, 8);
-  ctx.closePath();
-
-  ctx.fill();
-  ctx.stroke();
+  const target=getObjectiveTarget();
+  if(!target||!player||gameState!=='playing') return;
+  const angle=Math.atan2(target.y-player.y,target.x-player.x);
+  ctx.save();ctx.translate(player.x,player.y-34);ctx.rotate(angle);
+  ctx.shadowColor='#f5d58b';ctx.shadowBlur=15;ctx.fillStyle='#f5d58b';
+  ctx.strokeStyle='#fff4d4';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(-7,-8);ctx.lineTo(-3,0);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.restore();
-
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 10px sans-serif';
-  ctx.fillStyle = '#f5e5c0';
-  ctx.shadowColor = '#000000';
-  ctx.shadowBlur = 5;
-
-  const label = carriedOre
-    ? `${carriedOre.type.toUpperCase()} RING`
-    : `${target.type.toUpperCase()} ORE`;
-
-  ctx.fillText(label, player.x, player.y - 49);
+  ctx.save();ctx.textAlign='center';ctx.font='bold 10px sans-serif';
+  ctx.fillStyle='#f5e5c0';ctx.shadowColor='#000';ctx.shadowBlur=5;
+  ctx.fillText(carriedOre?`${carriedOre.type.toUpperCase()} RING`:`${target.type.toUpperCase()} ORE`,player.x,player.y-49);
   ctx.restore();
 }
-
-// MINI MAP
 function drawMiniMap() {
-  const mapX = 700;
-  const mapY = 18;
-  const mapW = 180;
-  const mapH = 112;
-
-  const scaleX = mapW / W;
-  const scaleY = mapH / H;
-
-  ctx.save();
-
-  ctx.fillStyle = '#0c1913';
-  ctx.globalAlpha = 0.94;
-  ctx.fillRect(mapX, mapY, mapW, mapH);
-
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = '#d5ae70';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(mapX, mapY, mapW, mapH);
-
-  ctx.fillStyle = '#f5e5c0';
-  ctx.font = 'bold 10px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('MINI MAP', mapX + 7, mapY + 12);
-
-  ores.forEach(ore => {
-    const x = mapX + ore.x * scaleX;
-    const y = mapY + ore.y * scaleY;
-
-    ctx.beginPath();
-    ctx.fillStyle = colors[ore.type];
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
-    ctx.fill();
-  });
-
-  if (carriedOre) {
-    ctx.beginPath();
-    ctx.fillStyle = colors[carriedOre.type];
-    ctx.arc(
-      mapX + player.x * scaleX,
-      mapY + player.y * scaleY - 7,
-      3,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-  }
-
-  collectors.forEach(collector => {
-    const x = mapX + collector.x * scaleX;
-    const y = mapY + collector.y * scaleY;
-
-    ctx.beginPath();
-    ctx.strokeStyle = colors[collector.type];
-    ctx.lineWidth = 2;
-    ctx.arc(x, y, 5, 0, Math.PI * 2);
-    ctx.stroke();
-  });
-
-  if (player) {
-    const px = mapX + player.x * scaleX;
-    const py = mapY + player.y * scaleY;
-
-    ctx.beginPath();
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 8;
-    ctx.arc(px, py, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-  }
-
-  ctx.font = '9px sans-serif';
-  ctx.fillStyle = '#d9e4d8';
-  ctx.fillText('● Ore   ○ Collector   ● You', mapX + 7, mapY + mapH - 5);
-
+  const x=700,y=18,w=180,h=112,sx=w/W,sy=h/H;
+  ctx.save();ctx.fillStyle='#0c1913';ctx.globalAlpha=.94;ctx.fillRect(x,y,w,h);
+  ctx.globalAlpha=1;ctx.strokeStyle='#d5ae70';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle='#f5e5c0';ctx.font='bold 10px sans-serif';ctx.textAlign='left';ctx.fillText('MINI MAP',x+7,y+12);
+  ores.forEach(o=>{ctx.beginPath();ctx.fillStyle=colors[o.type];ctx.arc(x+o.x*sx,y+o.y*sy,4,0,Math.PI*2);ctx.fill();});
+  if(carriedOre){ctx.beginPath();ctx.fillStyle=colors[carriedOre.type];ctx.arc(x+player.x*sx,y+player.y*sy-7,3,0,Math.PI*2);ctx.fill();}
+  collectors.forEach(c=>{ctx.beginPath();ctx.strokeStyle=colors[c.type];ctx.lineWidth=2;ctx.arc(x+c.x*sx,y+c.y*sy,5,0,Math.PI*2);ctx.stroke();});
+  if(player){ctx.beginPath();ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=8;ctx.arc(x+player.x*sx,y+player.y*sy,4,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+  ctx.font='9px sans-serif';ctx.fillStyle='#d9e4d8';ctx.fillText('● Ore   ○ Collector   ● You',x+7,y+h-5);
   ctx.restore();
 }
 
-// SOUND SYSTEM
 function initAudio() {
-  const AudioContextClass =
-    window.AudioContext || window.webkitAudioContext;
-
-  if (!AudioContextClass) return;
-
-  if (!audioContext) {
-    audioContext = new AudioContextClass();
-  }
-
-  if (audioContext.state === 'suspended') {
-    audioContext.resume();
-  }
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!audioContext)audioContext=new AC();
+  if(audioContext.state==='suspended')audioContext.resume();
 }
-
-function playTone(frequency, duration = 0.12, type = 'sine', volume = 0.045) {
-  if (!soundEnabled || !audioContext) return;
-
-  const oscillator = audioContext.createOscillator();
-  const gain = audioContext.createGain();
-  const now = audioContext.currentTime;
-
-  oscillator.type = type;
-  oscillator.frequency.setValueAtTime(frequency, now);
-
-  gain.gain.setValueAtTime(volume, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-  oscillator.connect(gain);
-  gain.connect(audioContext.destination);
-
-  oscillator.start(now);
-  oscillator.stop(now + duration);
+function playTone(freq,duration=.12,type='sine',volume=.045) {
+  if(!soundEnabled||!audioContext)return;
+  const osc=audioContext.createOscillator(),gain=audioContext.createGain(),now=audioContext.currentTime;
+  osc.type=type;osc.frequency.setValueAtTime(freq,now);
+  gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
+  osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+duration);
 }
-
-function playPickupSound() {
-  playTone(440, 0.12, 'sine', 0.04);
+function playPickupSound(){playTone(440,.12,'sine',.04);}
+function playCollectSound(){
+  playTone(660,.1,'sine',.04);
+  if(audioContext&&soundEnabled)setTimeout(()=>playTone(880,.12,'sine',.035),75);
 }
-
-function playCollectSound() {
-  playTone(660, 0.10, 'sine', 0.04);
-
-  if (audioContext && soundEnabled) {
-    setTimeout(() => playTone(880, 0.12, 'sine', 0.035), 75);
-  }
+function playComboSound(m) {
+  playTone(500+m*100,.15,'triangle',.05);
+  if(m>=3&&audioContext&&soundEnabled)setTimeout(()=>playTone(850+m*50,.18,'triangle',.04),100);
 }
-
-function playComboSound(multiplier) {
-  playTone(500 + multiplier * 100, 0.15, 'triangle', 0.05);
-
-  if (multiplier >= 3 && audioContext && soundEnabled) {
-    setTimeout(() => {
-      playTone(850 + multiplier * 50, 0.18, 'triangle', 0.04);
-    }, 100);
-  }
-}
-
 function playLevelCompleteSound() {
-  playTone(523, 0.18, 'triangle', 0.05);
-
-  if (audioContext && soundEnabled) {
-    setTimeout(() => playTone(659, 0.18, 'triangle', 0.05), 150);
-    setTimeout(() => playTone(784, 0.28, 'triangle', 0.05), 300);
+  playTone(523,.18,'triangle',.05);
+  if(audioContext&&soundEnabled){
+    setTimeout(()=>playTone(659,.18,'triangle',.05),150);
+    setTimeout(()=>playTone(784,.28,'triangle',.05),300);
   }
 }
 
-// GAME SETUP
-function setup(l, resetScore = true) {
-  level = l;
-
-  if (resetScore) score = 0;
-
-  gameState = 'playing';
-  isPaused = false;
-  frame = 0;
-  keys = {};
-  particles = [];
-  carriedOre = null;
-  deliveredOres = 0;
-
-  levelTime = 0;
-  levelBonus = 0;
-  completionTime = 0;
-  timerRunning = true;
-  timerLastFrame = 0;
-  updateTimerDisplay();
-
-  resetCombo();
-
-  deliveredByType = {
-    copper: 0,
-    jade: 0,
-    gold: 0
-  };
-
-  document.getElementById('pause').textContent = 'Pause';
-  document.getElementById('next-level').style.display = 'none';
-  document.getElementById('start-game').style.display = 'none';
-
-  player = {
-    x: 90,
-    y: 280,
-    r: 16,
-    speed: 3.3
-  };
-
-  ores = l === 1 ? [
-    {x:270,y:160,type:'copper',r:12},
-    {x:340,y:400,type:'jade',r:12},
-    {x:510,y:200,type:'gold',r:12},
-    {x:620,y:370,type:'copper',r:12}
-  ] : [
-    {x:230,y:110,type:'jade',r:12},
-    {x:300,y:450,type:'gold',r:12},
-    {x:480,y:130,type:'copper',r:12},
-    {x:530,y:410,type:'jade',r:12},
+function setup(l,resetScore=true) {
+  level=l;if(resetScore)score=0;
+  gameState='playing';isPaused=false;frame=0;keys={};particles=[];
+  carriedOre=null;deliveredOres=0;
+  levelTime=0;levelBonus=0;completionTime=0;timerRunning=true;timerLastFrame=0;
+  updateTimerDisplay();resetCombo();
+  deliveredByType={copper:0,jade:0,gold:0};
+  $('pause').textContent='Pause';
+  $('next-level').style.display='none';
+  $('start-game').style.display='none';
+  player={x:90,y:280,r:16,speed:getDifficulty().speed};
+  ores=l===1?[
+    {x:270,y:160,type:'copper',r:12},{x:340,y:400,type:'jade',r:12},
+    {x:510,y:200,type:'gold',r:12},{x:620,y:370,type:'copper',r:12}
+  ]:[
+    {x:230,y:110,type:'jade',r:12},{x:300,y:450,type:'gold',r:12},
+    {x:480,y:130,type:'copper',r:12},{x:530,y:410,type:'jade',r:12},
     {x:700,y:290,type:'gold',r:12}
   ];
-
-  totalOres = ores.length;
-  updateProgress();
-  updateInventory();
-
-  obstacles = l === 1 ? [
-    {x:390,y:280,r:45},
-    {x:590,y:100,r:35},
-    {x:590,y:490,r:35}
-  ] : [
-    {x:370,y:280,r:52},
-    {x:590,y:120,r:42},
-    {x:590,y:440,r:42},
-    {x:750,y:160,r:30},
-    {x:750,y:410,r:30}
+  totalOres=ores.length;updateProgress();updateInventory();
+  obstacles=l===1?[
+    {x:390,y:280,r:45},{x:590,y:100,r:35},{x:590,y:490,r:35}
+  ]:[
+    {x:370,y:280,r:52},{x:590,y:120,r:42},{x:590,y:440,r:42},
+    {x:750,y:160,r:30},{x:750,y:410,r:30}
   ];
-
-  status.textContent = `Level ${l} · Find your first ore`;
+  status.textContent=`Level ${l} · ${getDifficulty().label} difficulty · Find your first ore`;
 }
 
-// DRAW GAME
-function draw() {
-  ctx.clearRect(0, 0, W, H);
-
-  ctx.strokeStyle = '#29473a';
-  ctx.lineWidth = 2;
-
-  for (let i = 0; i < 5; i++) {
-    ctx.beginPath();
-    ctx.ellipse(450, 280, 130 + i * 90, 70 + i * 62, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  drawCollector(840, 130, 'copper');
-  drawCollector(840, 280, 'jade');
-  drawCollector(840, 430, 'gold');
-
-  obstacles.forEach(o => {
-    ctx.fillStyle = '#74583c';
-    ctx.beginPath();
-    ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#ad8a5e';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.fillStyle = '#d8c29a';
-    ctx.font = '18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('✦', o.x, o.y + 6);
-  });
-
-  ores.forEach(o => {
-    const pulse = 1 + Math.sin(frame * 0.08 + o.x) * 0.12;
-    const glow = 12 + Math.sin(frame * 0.08 + o.y) * 6;
-    const distance = Math.hypot(player.x - o.x, player.y - o.y);
-    const nearby = distance < 90;
-
-    ctx.save();
-    ctx.shadowColor = colors[o.type];
-    ctx.shadowBlur = nearby ? glow + 12 : glow;
-
-    ctx.globalAlpha = 0.25 + Math.sin(frame * 0.08 + o.x) * 0.12;
-    ctx.strokeStyle = colors[o.type];
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-    ctx.arc(o.x, o.y, o.r + 8 + Math.sin(frame * 0.08) * 2, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = colors[o.type];
-
-    ctx.beginPath();
-    ctx.arc(o.x, o.y, o.r * pulse, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = nearby ? '#ffffff' : '#fff4d4';
-    ctx.lineWidth = nearby ? 3 : 2;
-    ctx.stroke();
-
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#1c2922';
-    ctx.font = 'bold 10px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(o.type[0].toUpperCase(), o.x, o.y + 4);
-
-    ctx.restore();
-  });
-
-  // PLAYER
-  ctx.fillStyle = '#f4e4b4';
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = '#d5ae70';
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  ctx.fillStyle = '#183025';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('YOU', player.x, player.y + 4);
-
-  // CARRIED ORE
-  if (carriedOre) {
-    const carryX = player.x + 21;
-    const carryY = player.y - 22;
-
-    ctx.save();
-    ctx.shadowColor = colors[carriedOre.type];
-    ctx.shadowBlur = 18;
-    ctx.fillStyle = colors[carriedOre.type];
-
-    ctx.beginPath();
-    ctx.arc(carryX, carryY, 10, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#fff4d4';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#1c2922';
-    ctx.font = 'bold 9px sans-serif';
-    ctx.fillText(carriedOre.type[0].toUpperCase(), carryX, carryY + 3);
-
-    ctx.restore();
-  }
-
-  drawNavigationArrow();
-  drawParticles();
-
-  // HUD
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#f4ead5';
-  ctx.font = 'bold 18px sans-serif';
-  ctx.fillText(`Level ${level}`, 20, 32);
-
-  ctx.font = '15px sans-serif';
-  ctx.fillText(`Ores on ground: ${ores.length}`, 20, 56);
-
-  ctx.fillStyle = '#67c38c';
-  ctx.font = '15px sans-serif';
-  ctx.fillText(`Delivered: ${deliveredOres}/${totalOres}`, 20, 80);
-
-  ctx.fillStyle = '#e9c76b';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`Score: ${score}`, 20, 104);
-
-  ctx.fillStyle = '#67c38c';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`High Score: ${highScore}`, 20, 128);
-
-  ctx.fillStyle = '#f5e5c0';
-  ctx.font = 'bold 14px sans-serif';
-  ctx.fillText(getObjectiveHint(), 20, 153);
-
-  ctx.fillStyle = '#e9c76b';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`Time: ${formatTime(levelTime)}`, 20, 178);
-
-  ctx.fillStyle = '#e9c76b';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`Combo: ${comboMultiplier}x`, 20, 203);
-
-  drawMiniMap();
-
-  if (isPaused && gameState === 'playing') {
-    ctx.fillStyle = '#07130dbb';
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#f5e5c0';
-    ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('PAUSED', W / 2, H / 2);
-  } else if (gameState !== 'playing') {
-    overlay();
-  }
+function drawCollector(x,y,type) {
+  const active=carriedOre&&carriedOre.type===type;
+  ctx.save();ctx.fillStyle=colors[type]+'22';ctx.strokeStyle=colors[type];ctx.lineWidth=active?7:4;
+  if(active){ctx.shadowColor=colors[type];ctx.shadowBlur=22;}
+  ctx.beginPath();ctx.arc(x,y,52,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.shadowBlur=0;ctx.fillStyle=colors[type];ctx.textAlign='center';
+  ctx.font='bold 13px sans-serif';ctx.fillText(type.toUpperCase(),x,y+5);ctx.restore();
 }
 
-// COLLECTOR
-function drawCollector(x, y, type) {
-  const active = carriedOre && carriedOre.type === type;
-
-  ctx.save();
-
-  ctx.fillStyle = colors[type] + '22';
-  ctx.strokeStyle = colors[type];
-  ctx.lineWidth = active ? 7 : 4;
-
-  if (active) {
-    ctx.shadowColor = colors[type];
-    ctx.shadowBlur = 22;
-  }
-
-  ctx.beginPath();
-  ctx.arc(x, y, 52, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = colors[type];
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText(type.toUpperCase(), x, y + 5);
-
-  ctx.restore();
-}
-
-// COMMIT 24: ENHANCED START SCREEN
 function drawStartScreen() {
-  const pulse = 1 + Math.sin(frame * 0.06) * 0.035;
-
-  ctx.fillStyle = 'rgba(5, 17, 11, 0.91)';
-  ctx.fillRect(0, 0, W, H);
-
-  // Decorative border
-  ctx.save();
-  ctx.strokeStyle = '#d5ae70';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(95, 35, 710, 490);
-
-  ctx.strokeStyle = '#496452';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(105, 45, 690, 470);
-  ctx.restore();
-
-  // Title
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.shadowColor = '#d5ae70';
-  ctx.shadowBlur = 20;
-  ctx.fillStyle = '#e9c76b';
-  ctx.font = `bold ${Math.round(43 * pulse)}px sans-serif`;
-  ctx.fillText('🌿 BONSAI CENTRIFUGE', W / 2, 115);
-  ctx.restore();
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#f5e5c0';
-  ctx.font = '18px sans-serif';
-  ctx.fillText('A peaceful ore collection adventure', W / 2, 153);
-
-  // Objective card
-  ctx.fillStyle = '#20372b';
-  ctx.strokeStyle = '#8c7041';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(175, 183, 550, 92, 12);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#e9c76b';
-  ctx.font = 'bold 17px sans-serif';
-  ctx.fillText('🎯 YOUR MISSION', W / 2, 211);
-
-  ctx.fillStyle = '#f5e5c0';
-  ctx.font = '15px sans-serif';
-  ctx.fillText('Collect every ore and deliver it to its matching collector ring.', W / 2, 239);
-  ctx.fillText('Copper → Copper  |  Jade → Jade  |  Gold → Gold', W / 2, 260);
-
-  // Controls card
-  ctx.fillStyle = '#20372b';
-  ctx.strokeStyle = '#496452';
-  ctx.beginPath();
-  ctx.roundRect(175, 292, 265, 112, 10);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#e9c76b';
-  ctx.font = 'bold 15px sans-serif';
-  ctx.fillText('⌨️ CONTROLS', 307, 319);
-
-  ctx.fillStyle = '#f5e5c0';
-  ctx.font = '13px sans-serif';
-  ctx.fillText('Keyboard: WASD / Arrow Keys', 307, 348);
-  ctx.fillText('Mobile: Use the direction buttons', 307, 372);
-  ctx.fillText('Press R anytime to restart', 307, 392);
-
-  // Tips card
-  ctx.fillStyle = '#20372b';
-  ctx.strokeStyle = '#496452';
-  ctx.beginPath();
-  ctx.roundRect(460, 292, 265, 112, 10);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#e9c76b';
-  ctx.font = 'bold 15px sans-serif';
-  ctx.fillText('✨ GAME TIPS', 592, 319);
-
-  ctx.fillStyle = '#f5e5c0';
-  ctx.font = '13px sans-serif';
-  ctx.fillText('Follow the arrow to find your target.', 592, 348);
-  ctx.fillText('Build combos for extra points.', 592, 372);
-  ctx.fillText('Finish quickly for time bonuses.', 592, 392);
-
-  // Records
-  ctx.fillStyle = '#67c38c';
-  ctx.font = 'bold 17px sans-serif';
-  ctx.fillText(`PERSONAL BEST: ${highScore}`, W / 2, 448);
-
-  ctx.fillStyle = '#e9d8a8';
-  ctx.font = '13px sans-serif';
-  ctx.fillText(
-    `Ores delivered: ${lifetimeStats.totalOres}   ·   Levels completed: ${lifetimeStats.levelsCompleted}   ·   Games won: ${lifetimeStats.gamesWon}`,
-    W / 2,
-    477
-  );
-
-  ctx.fillStyle = '#e9c76b';
-  ctx.font = 'bold 16px sans-serif';
-  ctx.fillText('Press ENTER or tap START GAME to begin', W / 2, 505);
+  const pulse=1+Math.sin(frame*.06)*.035;
+  ctx.fillStyle='rgba(5,17,11,.91)';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.strokeStyle='#d5ae70';ctx.lineWidth=2;ctx.strokeRect(95,35,710,490);
+  ctx.strokeStyle='#496452';ctx.lineWidth=1;ctx.strokeRect(105,45,690,470);ctx.restore();
+  ctx.save();ctx.textAlign='center';ctx.shadowColor='#d5ae70';ctx.shadowBlur=20;
+  ctx.fillStyle='#e9c76b';ctx.font=`bold ${Math.round(43*pulse)}px sans-serif`;
+  ctx.fillText('🌿 BONSAI CENTRIFUGE',W/2,115);ctx.restore();
+  ctx.textAlign='center';ctx.fillStyle='#f5e5c0';ctx.font='18px sans-serif';
+  ctx.fillText('A peaceful ore collection adventure',W/2,153);
+  ctx.fillStyle='#20372b';ctx.strokeStyle='#8c7041';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.roundRect(175,183,550,92,12);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e9c76b';ctx.font='bold 17px sans-serif';ctx.fillText('🎯 YOUR MISSION',W/2,211);
+  ctx.fillStyle='#f5e5c0';ctx.font='15px sans-serif';
+  ctx.fillText('Collect every ore and deliver it to its matching collector ring.',W/2,239);
+  ctx.fillText('Copper → Copper  |  Jade → Jade  |  Gold → Gold',W/2,260);
+  ctx.fillStyle='#20372b';ctx.strokeStyle='#496452';
+  ctx.beginPath();ctx.roundRect(175,292,265,112,10);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e9c76b';ctx.font='bold 15px sans-serif';ctx.fillText('⌨️ CONTROLS',307,319);
+  ctx.fillStyle='#f5e5c0';ctx.font='13px sans-serif';
+  ctx.fillText('Keyboard: WASD / Arrow Keys',307,348);
+  ctx.fillText('Mobile: Use the direction buttons',307,372);
+  ctx.fillText('Press R anytime to restart',307,392);
+  ctx.fillStyle='#20372b';ctx.strokeStyle='#496452';
+  ctx.beginPath();ctx.roundRect(460,292,265,112,10);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e9c76b';ctx.font='bold 15px sans-serif';ctx.fillText('✨ GAME TIPS',592,319);
+  ctx.fillStyle='#f5e5c0';ctx.font='13px sans-serif';
+  ctx.fillText('Follow the arrow to find your target.',592,348);
+  ctx.fillText('Build combos for extra points.',592,372);
+  ctx.fillText('Finish quickly for time bonuses.',592,392);
+  ctx.fillStyle='#67c38c';ctx.font='bold 17px sans-serif';
+  ctx.fillText(`PERSONAL BEST: ${highScore}`,W/2,448);
+  ctx.fillStyle='#e9d8a8';ctx.font='13px sans-serif';
+  ctx.fillText(`DIFFICULTY: ${getDifficulty().label.toUpperCase()} · BONUS TIME: ${getDifficulty().bonusTime}s`,W/2,477);
+  ctx.fillStyle='#e9c76b';ctx.font='bold 16px sans-serif';
+  ctx.fillText('Press ENTER or tap START GAME to begin',W/2,505);
 }
 
-// COMPLETION SCREEN
 function overlay() {
-  if (gameState === 'start') {
-    drawStartScreen();
+  if(gameState==='start'){drawStartScreen();return;}
+  ctx.fillStyle='#07130ddd';ctx.fillRect(0,0,W,H);ctx.textAlign='center';
+  if(gameState==='won'||gameState==='allwon') {
+    const finalWin=gameState==='allwon';
+    ctx.fillStyle='#e9c76b';ctx.font='bold 40px sans-serif';
+    ctx.fillText(finalWin?'YOU WIN!':'LEVEL 1 COMPLETE!',W/2,H/2-100);
+    ctx.fillStyle='#f5e5c0';ctx.font='21px sans-serif';
+    ctx.fillText(finalWin?'Both terraces cleared successfully!':'All ores delivered to the correct rings!',W/2,H/2-57);
+    ctx.fillStyle='#67c38c';ctx.font='bold 23px sans-serif';
+    ctx.fillText(finalWin?'All 9 ores delivered!':`Delivered: ${deliveredOres} / ${totalOres}`,W/2,H/2-15);
+    ctx.fillStyle='#e9c76b';ctx.font='bold 22px sans-serif';
+    ctx.fillText(`Completion Time: ${formatTime(completionTime)}`,W/2,H/2+25);
+    ctx.fillStyle='#67c38c';ctx.font='bold 22px sans-serif';
+    ctx.fillText(`Time Bonus: +${levelBonus}`,W/2,H/2+65);
+    ctx.fillStyle='#e9c76b';ctx.font='bold 22px sans-serif';
+    ctx.fillText(`Final Combo: ${comboMultiplier}x`,W/2,H/2+103);
+    ctx.fillStyle='#67c38c';ctx.font='bold 18px sans-serif';
+    ctx.fillText(`Score: ${score} · High Score: ${highScore}`,W/2,H/2+137);
+    ctx.fillStyle='#f5e5c0';ctx.font='16px sans-serif';
+    ctx.fillText(finalWin?'Press R to play again':'Tap Next Level or press ENTER to continue',W/2,H/2+170);
     return;
   }
-
-  ctx.fillStyle = '#07130ddd';
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.textAlign = 'center';
-
-  if (gameState === 'won') {
-    ctx.fillStyle = '#e9c76b';
-    ctx.font = 'bold 40px sans-serif';
-    ctx.fillText('LEVEL 1 COMPLETE!', W / 2, H / 2 - 100);
-
-    ctx.fillStyle = '#f5e5c0';
-    ctx.font = '21px sans-serif';
-    ctx.fillText('All ores delivered to the correct rings!', W / 2, H / 2 - 57);
-
-    ctx.fillStyle = '#67c38c';
-    ctx.font = 'bold 23px sans-serif';
-    ctx.fillText(`Delivered: ${deliveredOres} / ${totalOres}`, W / 2, H / 2 - 15);
-
-    ctx.fillStyle = '#e9c76b';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(`Completion Time: ${formatTime(completionTime)}`, W / 2, H / 2 + 25);
-
-    ctx.fillStyle = '#67c38c';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(`Time Bonus: +${levelBonus}`, W / 2, H / 2 + 65);
-
-    ctx.fillStyle = '#e9c76b';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(`Final Combo: ${comboMultiplier}x`, W / 2, H / 2 + 103);
-
-    ctx.fillStyle = '#67c38c';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.fillText(`Score: ${score}  ·  High Score: ${highScore}`, W / 2, H / 2 + 137);
-
-    ctx.fillStyle = '#f5e5c0';
-    ctx.font = '16px sans-serif';
-    ctx.fillText('Tap Next Level or press ENTER to continue', W / 2, H / 2 + 170);
-    return;
-  }
-
-  if (gameState === 'allwon') {
-    ctx.fillStyle = '#e9c76b';
-    ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('YOU WIN!', W / 2, H / 2 - 115);
-
-    ctx.fillStyle = '#f5e5c0';
-    ctx.font = '22px sans-serif';
-    ctx.fillText('Both terraces cleared successfully!', W / 2, H / 2 - 70);
-
-    ctx.fillStyle = '#67c38c';
-    ctx.font = 'bold 25px sans-serif';
-    ctx.fillText('All 9 ores delivered!', W / 2, H / 2 - 25);
-
-    ctx.fillStyle = '#e9c76b';
-    ctx.font = 'bold 21px sans-serif';
-    ctx.fillText(`Final Level Time: ${formatTime(completionTime)}`, W / 2, H / 2 + 15);
-
-    ctx.fillStyle = '#67c38c';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(`Time Bonus: +${levelBonus}`, W / 2, H / 2 + 55);
-
-    ctx.fillStyle = '#e9c76b';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(`Final Combo: ${comboMultiplier}x`, W / 2, H / 2 + 95);
-
-    ctx.fillStyle = '#67c38c';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(`Final Score: ${score}`, W / 2, H / 2 + 132);
-
-    ctx.fillStyle = '#f5e5c0';
-    ctx.font = '17px sans-serif';
-    ctx.fillText(`Personal Best: ${highScore} · Press R to play again`, W / 2, H / 2 + 170);
-    return;
-  }
-
-  ctx.fillStyle = '#f5e5c0';
-  ctx.font = 'bold 40px sans-serif';
-  ctx.fillText('TRY AGAIN', W / 2, H / 2 - 35);
-
-  ctx.font = '20px sans-serif';
-  ctx.fillText('Press R to restart', W / 2, H / 2 + 10);
+  ctx.fillStyle='#f5e5c0';ctx.font='bold 40px sans-serif';ctx.fillText('TRY AGAIN',W/2,H/2-35);
+  ctx.font='20px sans-serif';ctx.fillText('Press R to restart',W/2,H/2+10);
 }
 
-// COMPLETE LEVEL
 function completeLevel() {
-  completionTime = levelTime;
-
-  const remainingSeconds = Math.max(
-    0,
-    BONUS_TIME_LIMIT - Math.floor(levelTime)
-  );
-
-  levelBonus = remainingSeconds * BONUS_PER_SECOND;
-  score += levelBonus;
-
-  unlockAchievement('champion');
-  recordLevelCompletion();
-  updateHighScore();
-
-  if (level === 2) {
-    recordGameWin();
-  }
-
-  timerRunning = false;
-  timerLastFrame = 0;
-
-  playLevelCompleteSound();
-
-  gameState = level === 1 ? 'won' : 'allwon';
-
-  status.textContent = level === 1
-    ? 'Level 1 complete! Time bonus added. Continue to Level 2'
-    : 'Congratulations! You completed the game!';
-
-  document.getElementById('next-level').style.display =
-    level === 1 ? 'inline-block' : 'none';
+  completionTime=levelTime;
+  const remaining=Math.max(0,getDifficulty().bonusTime-Math.floor(levelTime));
+  levelBonus=remaining*2;score+=levelBonus;
+  unlockAchievement('champion');recordLevelCompletion();updateHighScore();
+  if(level===2)recordGameWin();
+  timerRunning=false;timerLastFrame=0;playLevelCompleteSound();
+  gameState=level===1?'won':'allwon';
+  status.textContent=level===1?'Level 1 complete! Continue to Level 2':'Congratulations! You completed the game!';
+  $('next-level').style.display=level===1?'inline-block':'none';
 }
 
-// ORE PICKUP AND DELIVERY
 function handleOreDelivery() {
-  if (!carriedOre) {
-    const index = ores.findIndex(o => {
-      const distance = Math.hypot(player.x - o.x, player.y - o.y);
-      return distance < player.r + o.r + 3;
-    });
-
-    if (index !== -1) {
-      carriedOre = ores.splice(index, 1)[0];
-
-      unlockAchievement('pickup');
-      updateInventory();
-      playPickupSound();
-
-      status.textContent =
-        `${carriedOre.type.toUpperCase()} ore picked up! Follow the arrow to its matching ring.`;
+  if(!carriedOre) {
+    const index=ores.findIndex(o=>Math.hypot(player.x-o.x,player.y-o.y)<player.r+o.r+3);
+    if(index!==-1) {
+      carriedOre=ores.splice(index,1)[0];unlockAchievement('pickup');
+      updateInventory();playPickupSound();
+      status.textContent=`${carriedOre.type.toUpperCase()} ore picked up! Follow the arrow to its matching ring.`;
     }
-
     return;
   }
-
-  for (const collector of collectors) {
-    const distance = Math.hypot(
-      player.x - collector.x,
-      player.y - collector.y
-    );
-
-    if (distance < 70) {
-      if (collector.type === carriedOre.type) {
-        const deliveredType = carriedOre.type;
-
-        createSparkles(
-          collector.x,
-          collector.y,
-          colors[deliveredType]
-        );
-
-        deliveredOres++;
-        deliveredByType[deliveredType]++;
-
-        recordLifetimeDelivery();
-        unlockAchievement('delivery');
-
-        const earnedMultiplier = registerComboDelivery();
-
-        updateProgress();
-
-        carriedOre = null;
-        updateInventory();
-
-        playCollectSound();
-        playComboSound(earnedMultiplier);
-
-        status.textContent =
-          `${deliveredType.toUpperCase()} delivered! ${earnedMultiplier}x COMBO · +${earnedMultiplier} points`;
-
-        if (deliveredOres === totalOres) {
-          completeLevel();
-        }
+  for(const collector of collectors) {
+    if(Math.hypot(player.x-collector.x,player.y-collector.y)<70) {
+      if(collector.type===carriedOre.type) {
+        const type=carriedOre.type;
+        createSparkles(collector.x,collector.y,colors[type]);
+        deliveredOres++;deliveredByType[type]++;
+        recordLifetimeDelivery();unlockAchievement('delivery');
+        const multiplier=registerComboDelivery();
+        updateProgress();carriedOre=null;updateInventory();
+        playCollectSound();playComboSound(multiplier);
+        status.textContent=`${type.toUpperCase()} delivered! ${multiplier}x COMBO · +${multiplier} points`;
+        if(deliveredOres===totalOres)completeLevel();
       } else {
-        status.textContent =
-          `Wrong ring! Follow the arrow to your ${carriedOre.type.toUpperCase()} collector.`;
+        status.textContent=`Wrong ring! Follow the arrow to your ${carriedOre.type.toUpperCase()} collector.`;
       }
-
       return;
     }
   }
 }
 
-// GAME UPDATE
 function update() {
-  if (gameState !== 'playing' || isPaused) return;
-
-  frame++;
-  updateParticles();
-
-  let dx = 0;
-  let dy = 0;
-
-  if (keys.ArrowLeft || keys.a || keys.A) dx--;
-  if (keys.ArrowRight || keys.d || keys.D) dx++;
-  if (keys.ArrowUp || keys.w || keys.W) dy--;
-  if (keys.ArrowDown || keys.s || keys.S) dy++;
-
-  if (dx && dy) {
-    dx *= 0.707;
-    dy *= 0.707;
-  }
-
-  player.x = Math.max(
-    player.r,
-    Math.min(W - player.r - 70, player.x + dx * player.speed)
-  );
-
-  player.y = Math.max(
-    player.r + 65,
-    Math.min(H - player.r, player.y + dy * player.speed)
-  );
-
-  obstacles.forEach(o => {
-    let vx = player.x - o.x;
-    let vy = player.y - o.y;
-    let d = Math.hypot(vx, vy);
-    let min = o.r + player.r;
-
-    if (d < min && d > 0) {
-      player.x = o.x + vx / d * min;
-      player.y = o.y + vy / d * min;
-    }
+  if(gameState!=='playing'||isPaused)return;
+  frame++;updateParticles();
+  let dx=0,dy=0;
+  if(keys.ArrowLeft||keys.a||keys.A)dx--;
+  if(keys.ArrowRight||keys.d||keys.D)dx++;
+  if(keys.ArrowUp||keys.w||keys.W)dy--;
+  if(keys.ArrowDown||keys.s||keys.S)dy++;
+  if(dx&&dy){dx*=.707;dy*=.707;}
+  player.x=Math.max(player.r,Math.min(W-player.r-70,player.x+dx*player.speed));
+  player.y=Math.max(player.r+65,Math.min(H-player.r,player.y+dy*player.speed));
+  obstacles.forEach(o=>{
+    const vx=player.x-o.x,vy=player.y-o.y,d=Math.hypot(vx,vy),min=o.r+player.r;
+    if(d<min&&d>0){player.x=o.x+vx/d*min;player.y=o.y+vy/d*min;}
   });
-
   handleOreDelivery();
 }
 
-// GAME LOOP
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#29473a';ctx.lineWidth=2;
+  for(let i=0;i<5;i++){
+    ctx.beginPath();ctx.ellipse(450,280,130+i*90,70+i*62,0,0,Math.PI*2);ctx.stroke();
+  }
+  drawCollector(840,130,'copper');drawCollector(840,280,'jade');drawCollector(840,430,'gold');
+  obstacles.forEach(o=>{
+    ctx.fillStyle='#74583c';ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#ad8a5e';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#d8c29a';ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText('✦',o.x,o.y+6);
+  });
+  ores.forEach(o=>{
+    const pulse=1+Math.sin(frame*.08+o.x)*.12;
+    const glow=12+Math.sin(frame*.08+o.y)*6;
+    const nearby=Math.hypot(player.x-o.x,player.y-o.y)<90;
+    ctx.save();ctx.shadowColor=colors[o.type];ctx.shadowBlur=nearby?glow+12:glow;
+    ctx.globalAlpha=.25+Math.sin(frame*.08+o.x)*.12;
+    ctx.strokeStyle=colors[o.type];ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(o.x,o.y,o.r+8+Math.sin(frame*.08)*2,0,Math.PI*2);ctx.stroke();
+    ctx.globalAlpha=1;ctx.fillStyle=colors[o.type];
+    ctx.beginPath();ctx.arc(o.x,o.y,o.r*pulse,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=nearby?'#fff':'#fff4d4';ctx.lineWidth=nearby?3:2;ctx.stroke();
+    ctx.shadowBlur=0;ctx.fillStyle='#1c2922';ctx.font='bold 10px sans-serif';
+    ctx.textAlign='center';ctx.fillText(o.type[0].toUpperCase(),o.x,o.y+4);ctx.restore();
+  });
+  ctx.fillStyle='#f4e4b4';ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#d5ae70';ctx.lineWidth=4;ctx.stroke();
+  ctx.fillStyle='#183025';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('YOU',player.x,player.y+4);
+  if(carriedOre) {
+    const x=player.x+21,y=player.y-22;
+    ctx.save();ctx.shadowColor=colors[carriedOre.type];ctx.shadowBlur=18;ctx.fillStyle=colors[carriedOre.type];
+    ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#fff4d4';ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle='#1c2922';ctx.font='bold 9px sans-serif';ctx.fillText(carriedOre.type[0].toUpperCase(),x,y+3);ctx.restore();
+  }
+  drawNavigationArrow();drawParticles();
+  ctx.textAlign='left';ctx.fillStyle='#f4ead5';ctx.font='bold 18px sans-serif';ctx.fillText(`Level ${level}`,20,32);
+  ctx.font='15px sans-serif';ctx.fillText(`Ores on ground: ${ores.length}`,20,56);
+  ctx.fillStyle='#67c38c';ctx.fillText(`Delivered: ${deliveredOres}/${totalOres}`,20,80);
+  ctx.fillStyle='#e9c76b';ctx.font='bold 16px sans-serif';ctx.fillText(`Score: ${score}`,20,104);
+  ctx.fillStyle='#67c38c';ctx.fillText(`High Score: ${highScore}`,20,128);
+  ctx.fillStyle='#f5e5c0';ctx.font='bold 14px sans-serif';ctx.fillText(getObjectiveHint(),20,153);
+  ctx.fillStyle='#e9c76b';ctx.font='bold 16px sans-serif';ctx.fillText(`Time: ${formatTime(levelTime)}`,20,178);
+  ctx.fillText(`Combo: ${comboMultiplier}x`,20,203);
+  ctx.fillStyle='#e9d8a8';ctx.font='bold 12px sans-serif';ctx.fillText(`Difficulty: ${getDifficulty().label}`,20,226);
+  drawMiniMap();
+  if(isPaused&&gameState==='playing') {
+    ctx.fillStyle='#07130dbb';ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';ctx.fillStyle='#f5e5c0';ctx.font='bold 42px sans-serif';ctx.fillText('PAUSED',W/2,H/2);
+  } else if(gameState!=='playing')overlay();
+}
+
+function startGame() {
+  if(gameState!=='start')return;
+  initAudio();gameState='playing';timerRunning=true;timerLastFrame=0;
+  $('start-game').style.display='none';
+  status.textContent=`Level ${level} · ${getDifficulty().label} difficulty · Follow the arrow!`;
+}
+$('start-game').addEventListener('click',startGame);
+
+$('pause').addEventListener('click',()=>{
+  if(gameState!=='playing')return;
+  isPaused=!isPaused;if(isPaused)timerLastFrame=0;
+  $('pause').textContent=isPaused?'Resume':'Pause';
+});
+soundToggle.addEventListener('click',()=>{
+  soundEnabled=!soundEnabled;saveSoundPreference();updateSoundButton();
+  if(soundEnabled){initAudio();playTone(700,.15,'triangle',.05);status.textContent='Sound enabled!';}
+  else status.textContent='Sound muted!';
+});
+$('next-level').addEventListener('click',()=>{
+  if(gameState==='won'&&level===1)setup(2,false);
+});
+window.addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+  keys[e.key]=true;
+  if(e.key.toLowerCase()==='r')setup(level);
+  if(e.key==='Enter'&&gameState==='start')startGame();
+  else if(e.key==='Enter'&&gameState==='won')setup(2,false);
+});
+window.addEventListener('keyup',e=>{keys[e.key]=false;});
+document.querySelectorAll('[data-key]').forEach(button=>{
+  const key=button.dataset.key;
+  button.addEventListener('pointerdown',e=>{
+    e.preventDefault();keys[key]=true;button.setPointerCapture(e.pointerId);
+  });
+  const release=e=>{e.preventDefault();keys[key]=false;};
+  button.addEventListener('pointerup',release);
+  button.addEventListener('pointercancel',release);
+  button.addEventListener('lostpointercapture',()=>{keys[key]=false;});
+});
+$('restart').addEventListener('click',()=>setup(level));
+
 function loop(timestamp) {
-  if (gameState === 'playing' && !isPaused && timerRunning) {
-    if (timerLastFrame !== 0) {
-      const delta = Math.min(
-        (timestamp - timerLastFrame) / 1000,
-        0.1
-      );
-
-      levelTime += delta;
-      updateTimerDisplay();
-      checkComboTimeout();
+  if(gameState==='playing'&&!isPaused&&timerRunning) {
+    if(timerLastFrame!==0) {
+      const delta=Math.min((timestamp-timerLastFrame)/1000,.1);
+      levelTime+=delta;updateTimerDisplay();checkComboTimeout();
     }
-
-    timerLastFrame = timestamp;
-  } else {
-    timerLastFrame = 0;
-  }
-
-  if (!isPaused && gameState === 'playing') {
-    update();
-  } else if (gameState === 'start') {
-    frame++;
-  }
-
+    timerLastFrame=timestamp;
+  } else timerLastFrame=0;
+  if(!isPaused&&gameState==='playing')update();
+  else if(gameState==='start')frame++;
   draw();
   requestAnimationFrame(loop);
 }
 
-// COMMIT 24: START GAME ACTION
-function startGame() {
-  if (gameState !== 'start') return;
-
-  initAudio();
-
-  gameState = 'playing';
-  timerRunning = true;
-  timerLastFrame = 0;
-
-  document.getElementById('start-game').style.display = 'none';
-
-  status.textContent =
-    `Level ${level} · Follow the arrow to find an ore`;
-}
-
-document.getElementById('start-game').addEventListener('click', startGame);
-
-// PAUSE AND RESUME
-document.getElementById('pause').addEventListener('click', () => {
-  if (gameState !== 'playing') return;
-
-  isPaused = !isPaused;
-
-  if (isPaused) timerLastFrame = 0;
-
-  document.getElementById('pause').textContent =
-    isPaused ? 'Resume' : 'Pause';
-});
-
-// SOUND TOGGLE BUTTON
-soundToggle.addEventListener('click', () => {
-  soundEnabled = !soundEnabled;
-
-  saveSoundPreference();
-  updateSoundButton();
-
-  if (soundEnabled) {
-    initAudio();
-    playTone(700, 0.15, 'triangle', 0.05);
-    status.textContent = 'Sound enabled!';
-  } else {
-    status.textContent = 'Sound muted!';
-  }
-});
-
-// NEXT LEVEL
-document.getElementById('next-level').addEventListener('click', () => {
-  if (gameState === 'won' && level === 1) {
-    setup(2, false);
-  }
-});
-
-// KEYBOARD CONTROLS
-window.addEventListener('keydown', e => {
-  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
-    e.preventDefault();
-  }
-
-  keys[e.key] = true;
-
-  if (e.key.toLowerCase() === 'r') {
-    setup(level);
-  }
-
-  // COMMIT 24: ENTER STARTS GAME FROM START SCREEN
-  if (e.key === 'Enter' && gameState === 'start') {
-    startGame();
-  } else if (e.key === 'Enter' && gameState === 'won') {
-    setup(2, false);
-  }
-});
-
-window.addEventListener('keyup', e => {
-  keys[e.key] = false;
-});
-
-// MOBILE TOUCH CONTROLS
-document.querySelectorAll('[data-key]').forEach(button => {
-  const key = button.dataset.key;
-
-  button.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    keys[key] = true;
-    button.setPointerCapture(e.pointerId);
-  });
-
-  const release = e => {
-    e.preventDefault();
-    keys[key] = false;
-  };
-
-  button.addEventListener('pointerup', release);
-  button.addEventListener('pointercancel', release);
-
-  button.addEventListener('lostpointercapture', () => {
-    keys[key] = false;
-  });
-});
-
-// RESTART BUTTON
-document.getElementById('restart').addEventListener('click', () => {
-  setup(level);
-});
-
-// INITIAL START SCREEN
 setup(1);
-gameState = 'start';
-timerRunning = false;
-timerLastFrame = 0;
-
-document.getElementById('start-game').style.display = 'inline-block';
-status.textContent = 'Welcome! Press Start Game to play';
-
-updateTimerDisplay();
-updateComboDisplay();
-updateAchievementDisplay();
-updateSoundButton();
-updateLifetimeStatsDisplay();
-
+gameState='start';timerRunning=false;timerLastFrame=0;
+$('start-game').style.display='inline-block';
+status.textContent='Welcome! Select difficulty and press Start Game';
+updateTimerDisplay();updateComboDisplay();updateAchievementDisplay();
+updateSoundButton();updateLifetimeStatsDisplay();updateDifficultyDisplay();
 loop();
-
 })();
 </script>
 </body>
