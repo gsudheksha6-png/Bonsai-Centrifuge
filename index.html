@@ -45,7 +45,8 @@ canvas {
 }
 
 .inventory-section,
-.achievement-section {
+.achievement-section,
+.stats-section {
   margin-top: 12px;
   padding: 12px;
   background: #172922;
@@ -54,7 +55,8 @@ canvas {
 }
 
 .inventory-heading,
-.achievement-heading {
+.achievement-heading,
+.stats-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -63,7 +65,8 @@ canvas {
 }
 
 .inventory-heading strong,
-.achievement-heading strong {
+.achievement-heading strong,
+.stats-heading strong {
   color: #e9d8a8;
   font-size: 13px;
   letter-spacing: 0.5px;
@@ -204,6 +207,45 @@ canvas {
   font-weight: 800;
 }
 
+/* COMMIT 23: LIFETIME STATISTICS */
+.stats-section {
+  border-color: #8c7041;
+}
+
+#stats-total {
+  color: #67c38c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.stats-item {
+  background: #243b30;
+  border: 1px solid #496452;
+  border-radius: 8px;
+  padding: 11px 5px;
+  text-align: center;
+}
+
+.stats-item span {
+  display: block;
+  color: #c8d2c6;
+  font-size: 10px;
+  margin-bottom: 5px;
+}
+
+.stats-item strong {
+  display: block;
+  color: #e9c76b;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
 .progress-section {
   margin-top: 14px;
   padding: 10px 12px;
@@ -314,9 +356,11 @@ small { color: #c7d1c6; }
   .inventory-section,
   .timer-section,
   .combo-section,
-  .achievement-section { margin-top: 10px; }
+  .achievement-section,
+  .stats-section { margin-top: 10px; }
 
   .achievement-grid { grid-template-columns: repeat(3, 1fr); }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 350px) {
@@ -416,6 +460,33 @@ small { color: #c7d1c6; }
   </div>
 
   <div class="achievement-toast" id="achievement-toast"></div>
+</div>
+
+<!-- COMMIT 23: LIFETIME STATISTICS -->
+<div class="stats-section">
+  <div class="stats-heading">
+    <strong>📊 LIFETIME STATISTICS</strong>
+    <span id="stats-total">Personal Records</span>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stats-item">
+      <span>📦 TOTAL ORES</span>
+      <strong id="stat-ores">0</strong>
+    </div>
+    <div class="stats-item">
+      <span>🎯 LEVELS DONE</span>
+      <strong id="stat-levels">0</strong>
+    </div>
+    <div class="stats-item">
+      <span>🏆 GAMES WON</span>
+      <strong id="stat-wins">0</strong>
+    </div>
+    <div class="stats-item">
+      <span>⚡ BEST TIME</span>
+      <strong id="stat-best-time">--:--</strong>
+    </div>
+  </div>
 </div>
 
 <div class="progress-section">
@@ -552,6 +623,92 @@ function updateSoundButton() {
   soundToggle.style.color = soundEnabled
     ? '#1b281f'
     : '#f3ead7';
+}
+
+// COMMIT 23: LIFETIME STATISTICS
+const DEFAULT_STATS = {
+  totalOres: 0,
+  levelsCompleted: 0,
+  gamesWon: 0,
+  bestTime: null
+};
+
+function loadLifetimeStats() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem('bonsaiLifetimeStats') || '{}'
+    );
+
+    return {
+      totalOres: Math.max(0, Number(saved.totalOres) || 0),
+      levelsCompleted: Math.max(0, Number(saved.levelsCompleted) || 0),
+      gamesWon: Math.max(0, Number(saved.gamesWon) || 0),
+      bestTime: Number.isFinite(Number(saved.bestTime)) &&
+        saved.bestTime !== null
+        ? Number(saved.bestTime)
+        : null
+    };
+  } catch (error) {
+    return { ...DEFAULT_STATS };
+  }
+}
+
+let lifetimeStats = loadLifetimeStats();
+
+function saveLifetimeStats() {
+  try {
+    localStorage.setItem(
+      'bonsaiLifetimeStats',
+      JSON.stringify(lifetimeStats)
+    );
+  } catch (error) {
+    console.warn('Lifetime statistics could not be saved.');
+  }
+}
+
+function updateLifetimeStatsDisplay() {
+  document.getElementById('stat-ores').textContent =
+    lifetimeStats.totalOres;
+
+  document.getElementById('stat-levels').textContent =
+    lifetimeStats.levelsCompleted;
+
+  document.getElementById('stat-wins').textContent =
+    lifetimeStats.gamesWon;
+
+  document.getElementById('stat-best-time').textContent =
+    lifetimeStats.bestTime === null
+      ? '--:--'
+      : formatTime(lifetimeStats.bestTime);
+
+  document.getElementById('stats-total').textContent =
+    `${lifetimeStats.levelsCompleted} Levels Recorded`;
+}
+
+function recordLifetimeDelivery() {
+  lifetimeStats.totalOres++;
+  saveLifetimeStats();
+  updateLifetimeStatsDisplay();
+}
+
+function recordLevelCompletion() {
+  lifetimeStats.levelsCompleted++;
+
+  if (
+    lifetimeStats.bestTime === null ||
+    completionTime < lifetimeStats.bestTime
+  ) {
+    lifetimeStats.bestTime = completionTime;
+  }
+
+  saveLifetimeStats();
+  updateLifetimeStatsDisplay();
+}
+
+function recordGameWin() {
+  lifetimeStats.gamesWon++;
+  saveLifetimeStats();
+  updateLifetimeStatsDisplay();
 }
 
 // COMMIT 21: ACHIEVEMENT DATA
@@ -1028,7 +1185,6 @@ function initAudio() {
   }
 }
 
-// COMMIT 22: SOUND ENABLE CHECK
 function playTone(frequency, duration = 0.12, type = 'sine', volume = 0.045) {
   if (!soundEnabled || !audioContext) return;
 
@@ -1456,7 +1612,12 @@ function completeLevel() {
   score += levelBonus;
 
   unlockAchievement('champion');
+  recordLevelCompletion();
   updateHighScore();
+
+  if (level === 2) {
+    recordGameWin();
+  }
 
   timerRunning = false;
   timerLastFrame = 0;
@@ -1513,6 +1674,9 @@ function handleOreDelivery() {
 
         deliveredOres++;
         deliveredByType[deliveredType]++;
+
+        // COMMIT 23: SAVE LIFETIME DELIVERY
+        recordLifetimeDelivery();
 
         unlockAchievement('delivery');
 
@@ -1725,6 +1889,7 @@ updateTimerDisplay();
 updateComboDisplay();
 updateAchievementDisplay();
 updateSoundButton();
+updateLifetimeStatsDisplay();
 
 loop();
 
