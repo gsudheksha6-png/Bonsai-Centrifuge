@@ -5,11 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Bonsai Centrifuge</title>
-
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -23,25 +20,13 @@ body {
   padding: 18px;
 }
 
-main {
-  width: min(960px, 100%);
-}
+main { width: min(960px, 100%); }
 
-header {
-  text-align: center;
-  margin-bottom: 12px;
-}
+header { text-align: center; margin-bottom: 12px; }
 
-h1 {
-  margin: 0;
-  color: #d9b779;
-  letter-spacing: 1px;
-}
+h1 { margin: 0; color: #d9b779; letter-spacing: 1px; }
 
-header p {
-  margin: 5px;
-  color: #c8d2c6;
-}
+header p { margin: 5px; color: #c8d2c6; }
 
 .panel {
   background: #1d3028;
@@ -81,22 +66,11 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-button:hover {
-  filter: brightness(1.1);
-}
+button:hover { filter: brightness(1.1); }
+button:active { transform: scale(0.95); }
 
-button:active {
-  transform: scale(0.95);
-}
-
-#status {
-  color: #e9d8a8;
-  font-weight: 600;
-}
-
-small {
-  color: #c7d1c6;
-}
+#status { color: #e9d8a8; font-weight: 600; }
+small { color: #c7d1c6; }
 
 .mobile-controls {
   display: none;
@@ -127,55 +101,19 @@ small {
   -webkit-user-select: none;
 }
 
-.mobile-controls button:active {
-  background: #f0d49b;
-}
+.mobile-controls button:active { background: #f0d49b; }
 
 @media (max-width: 900px), (pointer: coarse) {
-  body {
-    padding: 8px;
-    align-items: flex-start;
-  }
-
-  main {
-    width: 100%;
-  }
-
-  h1 {
-    font-size: 23px;
-  }
-
-  header p {
-    font-size: 12px;
-  }
-
-  .panel {
-    padding: 8px;
-    border-radius: 12px;
-  }
-
-  .mobile-controls {
-    display: flex;
-  }
-
-  .controls {
-    justify-content: center;
-    text-align: center;
-    gap: 12px;
-  }
-
-  #status {
-    width: 100%;
-    font-size: 13px;
-  }
-
-  .controls small {
-    font-size: 11px;
-  }
-
-  .controls button {
-    min-width: 100px;
-  }
+  body { padding: 8px; align-items: flex-start; }
+  main { width: 100%; }
+  h1 { font-size: 23px; }
+  header p { font-size: 12px; }
+  .panel { padding: 8px; border-radius: 12px; }
+  .mobile-controls { display: flex; }
+  .controls { justify-content: center; text-align: center; gap: 12px; }
+  #status { width: 100%; font-size: 13px; }
+  .controls small { font-size: 11px; }
+  .controls button { min-width: 100px; }
 }
 
 @media (max-width: 350px) {
@@ -183,32 +121,20 @@ small {
     grid-template-columns: repeat(3, 48px);
     grid-template-rows: repeat(2, 48px);
   }
-
-  .mobile-controls button {
-    width: 48px;
-    height: 48px;
-  }
+  .mobile-controls button { width: 48px; height: 48px; }
 }
 </style>
 </head>
 
 <body>
-
 <main>
-
 <header>
   <h1>🌿 Bonsai Centrifuge</h1>
   <p>Collect every ore and guide it into the matching collector ring. Use the arrow buttons or keyboard to move!</p>
 </header>
 
 <div class="panel">
-
-<canvas
-  id="game"
-  width="900"
-  height="560"
-  aria-label="Bonsai Centrifuge game">
-</canvas>
+<canvas id="game" width="900" height="560" aria-label="Bonsai Centrifuge game"></canvas>
 
 <div class="mobile-controls">
   <div class="control-pad">
@@ -222,25 +148,17 @@ small {
 </div>
 
 <div class="controls">
-
   <span id="status">Welcome to Bonsai Centrifuge</span>
-
-  <span>
-    <small>Move: WASD / Arrow keys · Restart: R</small>
-  </span>
-
+  <span><small>Move: WASD / Arrow keys · Restart: R</small></span>
   <button id="start-game">Start Game</button>
   <button id="restart">Restart</button>
   <button id="pause">Pause</button>
   <button id="next-level" style="display:none;">Next Level →</button>
-
 </div>
-
 </div>
 </main>
 
 <script>
-
 (() => {
 
 const canvas = document.getElementById('game');
@@ -259,6 +177,58 @@ let gameState = 'start';
 let isPaused = false;
 let keys = {};
 let frame = 0;
+let audioContext = null;
+
+// SOUND EFFECTS
+function initAudio() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+
+  if (!audioContext) {
+    audioContext = new AudioContextClass();
+  }
+
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+}
+
+function playTone(frequency, duration = 0.12, type = 'sine', volume = 0.045) {
+  if (!audioContext) return;
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const now = audioContext.currentTime;
+
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, now);
+
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+
+  oscillator.start(now);
+  oscillator.stop(now + duration);
+}
+
+function playCollectSound() {
+  playTone(660, 0.10, 'sine', 0.04);
+
+  if (audioContext) {
+    setTimeout(() => playTone(880, 0.12, 'sine', 0.035), 75);
+  }
+}
+
+function playLevelCompleteSound() {
+  playTone(523, 0.18, 'triangle', 0.05);
+
+  if (audioContext) {
+    setTimeout(() => playTone(659, 0.18, 'triangle', 0.05), 150);
+    setTimeout(() => playTone(784, 0.28, 'triangle', 0.05), 300);
+  }
+}
 
 const colors = {
   copper: '#d98b56',
@@ -267,7 +237,6 @@ const colors = {
 };
 
 function setup(l) {
-
   level = l;
   score = 0;
   gameState = 'playing';
@@ -287,79 +256,54 @@ function setup(l) {
   };
 
   ores = l === 1 ? [
-
     {x:270,y:160,type:'copper',r:12},
     {x:340,y:400,type:'jade',r:12},
     {x:510,y:200,type:'gold',r:12},
     {x:620,y:370,type:'copper',r:12}
-
   ] : [
-
     {x:230,y:110,type:'jade',r:12},
     {x:300,y:450,type:'gold',r:12},
     {x:480,y:130,type:'copper',r:12},
     {x:530,y:410,type:'jade',r:12},
     {x:700,y:290,type:'gold',r:12}
-
   ];
 
   obstacles = l === 1 ? [
-
     {x:390,y:280,r:45},
     {x:590,y:100,r:35},
     {x:590,y:490,r:35}
-
   ] : [
-
     {x:370,y:280,r:52},
     {x:590,y:120,r:42},
     {x:590,y:440,r:42},
     {x:750,y:160,r:30},
     {x:750,y:410,r:30}
-
   ];
 
-  status.textContent =
-    `Level ${l} · ${ores.length} ores remaining`;
-
+  status.textContent = `Level ${l} · ${ores.length} ores remaining`;
 }
 
 function draw() {
-
   ctx.clearRect(0,0,W,H);
 
   // Decorative bonsai terrace rings
-
   ctx.strokeStyle = '#29473a';
   ctx.lineWidth = 2;
 
   for(let i=0;i<5;i++) {
-
     ctx.beginPath();
-
-    ctx.ellipse(
-      450,280,
-      130+i*90,
-      70+i*62,
-      0,0,Math.PI*2
-    );
-
+    ctx.ellipse(450,280,130+i*90,70+i*62,0,0,Math.PI*2);
     ctx.stroke();
-
   }
 
   // Collector areas
-
   drawCollector(840,130,'copper');
   drawCollector(840,280,'jade');
   drawCollector(840,430,'gold');
 
   // Branch obstacles
-
   obstacles.forEach(o => {
-
     ctx.fillStyle = '#74583c';
-
     ctx.beginPath();
     ctx.arc(o.x,o.y,o.r,0,Math.PI*2);
     ctx.fill();
@@ -371,17 +315,12 @@ function draw() {
     ctx.fillStyle = '#d8c29a';
     ctx.font = '18px sans-serif';
     ctx.textAlign = 'center';
-
     ctx.fillText('✦',o.x,o.y+6);
-
   });
 
   // Ore objects
-
   ores.forEach(o => {
-
     ctx.fillStyle = colors[o.type];
-
     ctx.beginPath();
     ctx.arc(o.x,o.y,o.r,0,Math.PI*2);
     ctx.fill();
@@ -393,27 +332,13 @@ function draw() {
     ctx.fillStyle = '#1c2922';
     ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
-
-    ctx.fillText(
-      o.type[0].toUpperCase(),
-      o.x,
-      o.y+4
-    );
-
+    ctx.fillText(o.type[0].toUpperCase(),o.x,o.y+4);
   });
 
   // Player
-
   ctx.fillStyle = '#f4e4b4';
-
   ctx.beginPath();
-  ctx.arc(
-    player.x,
-    player.y,
-    player.r,
-    0,
-    Math.PI*2
-  );
+  ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
   ctx.fill();
 
   ctx.strokeStyle = '#d5ae70';
@@ -423,61 +348,36 @@ function draw() {
   ctx.fillStyle = '#183025';
   ctx.font = 'bold 12px sans-serif';
   ctx.textAlign = 'center';
-
-  ctx.fillText(
-    'YOU',
-    player.x,
-    player.y+4
-  );
+  ctx.fillText('YOU',player.x,player.y+4);
 
   // HUD
-
   ctx.textAlign = 'left';
   ctx.fillStyle = '#f4ead5';
   ctx.font = 'bold 18px sans-serif';
-
   ctx.fillText(`Level ${level}`,20,32);
 
   ctx.font = '15px sans-serif';
-
-  ctx.fillText(
-    `Ore remaining: ${ores.length}`,
-    20,
-    56
-  );
+  ctx.fillText(`Ore remaining: ${ores.length}`,20,56);
 
   // Score Display
-
   ctx.fillStyle = '#e9c76b';
   ctx.font = 'bold 16px sans-serif';
-
-  ctx.fillText(
-    `Score: ${score}`,
-    20,
-    82
-  );
+  ctx.fillText(`Score: ${score}`,20,82);
 
   if (isPaused && gameState === 'playing') {
-
     ctx.fillStyle = '#07130dbb';
     ctx.fillRect(0,0,W,H);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f5e5c0';
     ctx.font = 'bold 42px sans-serif';
-
     ctx.fillText('PAUSED',W/2,H/2);
-
   } else if(gameState !== 'playing') {
-
     overlay();
-
   }
-
 }
 
 function drawCollector(x,y,type) {
-
   ctx.fillStyle = colors[type]+'22';
   ctx.strokeStyle = colors[type];
   ctx.lineWidth = 4;
@@ -490,17 +390,10 @@ function drawCollector(x,y,type) {
   ctx.fillStyle = colors[type];
   ctx.textAlign = 'center';
   ctx.font = 'bold 13px sans-serif';
-
-  ctx.fillText(
-    type.toUpperCase(),
-    x,
-    y+5
-  );
-
+  ctx.fillText(type.toUpperCase(),x,y+5);
 }
 
 function overlay() {
-
   ctx.fillStyle = '#07130dbb';
   ctx.fillRect(0,0,W,H);
 
@@ -533,11 +426,9 @@ function overlay() {
     W/2,
     H/2+10
   );
-
 }
 
 function update() {
-
   if(gameState !== 'playing' || isPaused) return;
 
   let dx = 0;
@@ -545,7 +436,6 @@ function update() {
 
   if(keys.ArrowLeft || keys.a || keys.A) dx--;
   if(keys.ArrowRight || keys.d || keys.D) dx++;
-
   if(keys.ArrowUp || keys.w || keys.W) dy--;
   if(keys.ArrowDown || keys.s || keys.S) dy++;
 
@@ -556,50 +446,32 @@ function update() {
 
   player.x = Math.max(
     player.r,
-    Math.min(
-      W-player.r-70,
-      player.x+dx*player.speed
-    )
+    Math.min(W-player.r-70,player.x+dx*player.speed)
   );
 
   player.y = Math.max(
     player.r+65,
-    Math.min(
-      H-player.r,
-      player.y+dy*player.speed
-    )
+    Math.min(H-player.r,player.y+dy*player.speed)
   );
 
   // Collision detection
-
   obstacles.forEach(o => {
-
     let vx = player.x-o.x;
     let vy = player.y-o.y;
-
     let d = Math.hypot(vx,vy);
     let min = o.r+player.r;
 
     if(d < min && d > 0) {
-
       player.x = o.x+vx/d*min;
       player.y = o.y+vy/d*min;
-
     }
-
   });
 
   // Ore collection
-
   ores = ores.filter(o => {
-
-    let d = Math.hypot(
-      player.x-o.x,
-      player.y-o.y
-    );
+    let d = Math.hypot(player.x-o.x,player.y-o.y);
 
     if(d < player.r+o.r) {
-
       let target = {
         copper:{x:840,y:130},
         jade:{x:840,y:280},
@@ -610,27 +482,22 @@ function update() {
       o.y = target.y;
 
       score++;
+      playCollectSound();
 
       return false;
-
     }
 
     return true;
-
   });
 
   // Update status
-
-  status.textContent =
-    `Level ${level} · ${ores.length} ores remaining`;
+  status.textContent = `Level ${level} · ${ores.length} ores remaining`;
 
   // Level completion
-
   if(ores.length === 0) {
+    playLevelCompleteSound();
 
-    gameState = level === 1
-      ? 'won'
-      : 'allwon';
+    gameState = level === 1 ? 'won' : 'allwon';
 
     status.textContent = level === 1
       ? 'Level 1 complete! Tap Next Level'
@@ -638,76 +505,49 @@ function update() {
 
     document.getElementById('next-level').style.display =
       level === 1 ? 'inline-block' : 'none';
-
   }
 
   frame++;
-
 }
 
 function loop() {
-
   if (!isPaused) {
     update();
   }
 
   draw();
-
   requestAnimationFrame(loop);
-
 }
 
 // Start button
-
 document.getElementById('start-game').addEventListener('click', () => {
+  initAudio();
 
   if (gameState === 'start') {
-
     gameState = 'playing';
-
     document.getElementById('start-game').style.display = 'none';
-
-    status.textContent =
-      `Level ${level} · ${ores.length} ores remaining`;
-
+    status.textContent = `Level ${level} · ${ores.length} ores remaining`;
   }
-
 });
 
 // Pause and Resume
-
 document.getElementById('pause').addEventListener('click', () => {
-
   if (gameState !== 'playing') return;
 
   isPaused = !isPaused;
-
-  document.getElementById('pause').textContent =
-    isPaused ? 'Resume' : 'Pause';
-
+  document.getElementById('pause').textContent = isPaused ? 'Resume' : 'Pause';
 });
 
 // Next Level
-
 document.getElementById('next-level').addEventListener('click', () => {
-
   if (gameState === 'won' && level === 1) {
     setup(2);
   }
-
 });
 
 // Keyboard controls
-
 window.addEventListener('keydown', e => {
-
-  if([
-    'ArrowUp',
-    'ArrowDown',
-    'ArrowLeft',
-    'ArrowRight',
-    ' '
-  ].includes(e.key)) {
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
     e.preventDefault();
   }
 
@@ -720,37 +560,25 @@ window.addEventListener('keydown', e => {
   if(e.key === 'Enter' && gameState === 'won') {
     setup(2);
   }
-
 });
 
 window.addEventListener('keyup', e => {
-
   keys[e.key] = false;
-
 });
 
 // Mobile touch controls
-
 document.querySelectorAll('[data-key]').forEach(button => {
-
   const key = button.dataset.key;
 
   button.addEventListener('pointerdown', e => {
-
     e.preventDefault();
-
     keys[key] = true;
-
     button.setPointerCapture(e.pointerId);
-
   });
 
   const release = e => {
-
     e.preventDefault();
-
     keys[key] = false;
-
   };
 
   button.addEventListener('pointerup', release);
@@ -759,31 +587,23 @@ document.querySelectorAll('[data-key]').forEach(button => {
   button.addEventListener('lostpointercapture', () => {
     keys[key] = false;
   });
-
 });
 
 // Restart button
-
 document.getElementById('restart').addEventListener('click', () => {
-
   setup(level);
-
 });
 
 // Initial start screen
-
 setup(1);
-
 gameState = 'start';
 
 document.getElementById('start-game').style.display = 'inline-block';
-
 status.textContent = 'Welcome! Press Start Game to play';
 
 loop();
 
 })();
 </script>
-
 </body>
 </html>
