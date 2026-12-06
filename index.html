@@ -44,6 +44,75 @@ canvas {
   touch-action: none;
 }
 
+/* COMMIT 18: ORE INVENTORY TRACKER */
+.inventory-section {
+  margin-top: 12px;
+  padding: 12px;
+  background: #172922;
+  border: 1px solid #496452;
+  border-radius: 10px;
+}
+
+.inventory-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.inventory-heading strong {
+  color: #e9d8a8;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+
+#inventory-total {
+  color: #67c38c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.inventory-item {
+  background: #243b30;
+  border: 1px solid #496452;
+  border-radius: 8px;
+  padding: 9px 5px;
+  text-align: center;
+}
+
+.inventory-item span {
+  display: block;
+  font-size: 11px;
+  color: #c8d2c6;
+  margin-bottom: 4px;
+}
+
+.inventory-item strong {
+  font-size: 20px;
+}
+
+.copper-count { color: #d98b56; }
+.jade-count { color: #67c38c; }
+.gold-count { color: #e9c76b; }
+
+#carrying-status {
+  margin-top: 9px;
+  padding: 8px;
+  background: #30483a;
+  border-radius: 7px;
+  color: #f5e5c0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .progress-section {
   margin-top: 14px;
   padding: 10px 12px;
@@ -150,6 +219,7 @@ small { color: #c7d1c6; }
   .controls small { font-size: 11px; }
   .controls button { min-width: 100px; }
   .progress-section { margin-top: 10px; }
+  .inventory-section { margin-top: 10px; }
 }
 
 @media (max-width: 350px) {
@@ -173,6 +243,33 @@ small { color: #c7d1c6; }
 <div class="panel">
 
 <canvas id="game" width="900" height="560" aria-label="Bonsai Centrifuge game"></canvas>
+
+<!-- COMMIT 18: ORE INVENTORY TRACKER -->
+<div class="inventory-section">
+  <div class="inventory-heading">
+    <strong>📦 ORE INVENTORY</strong>
+    <span id="inventory-total">0 / 0 Delivered</span>
+  </div>
+
+  <div class="inventory-grid">
+    <div class="inventory-item">
+      <span>🟠 COPPER</span>
+      <strong class="copper-count" id="copper-count">0</strong>
+    </div>
+
+    <div class="inventory-item">
+      <span>🟢 JADE</span>
+      <strong class="jade-count" id="jade-count">0</strong>
+    </div>
+
+    <div class="inventory-item">
+      <span>🟡 GOLD</span>
+      <strong class="gold-count" id="gold-count">0</strong>
+    </div>
+  </div>
+
+  <div id="carrying-status">Currently carrying: Nothing</div>
+</div>
 
 <div class="progress-section">
   <div class="progress-info">
@@ -218,6 +315,12 @@ const progressFill = document.getElementById('progress-fill');
 const progressLabel = document.getElementById('progress-label');
 const progressCount = document.getElementById('progress-count');
 
+const copperCount = document.getElementById('copper-count');
+const jadeCount = document.getElementById('jade-count');
+const goldCount = document.getElementById('gold-count');
+const inventoryTotal = document.getElementById('inventory-total');
+const carryingStatus = document.getElementById('carrying-status');
+
 const W = canvas.width;
 const H = canvas.height;
 
@@ -229,6 +332,12 @@ let score = 0;
 let totalOres = 0;
 let deliveredOres = 0;
 let carriedOre = null;
+
+let deliveredByType = {
+  copper: 0,
+  jade: 0,
+  gold: 0
+};
 
 let gameState = 'start';
 let isPaused = false;
@@ -319,6 +428,25 @@ function updateHighScore() {
   }
 }
 
+// COMMIT 18: UPDATE ORE INVENTORY
+function updateInventory() {
+  copperCount.textContent = deliveredByType.copper;
+  jadeCount.textContent = deliveredByType.jade;
+  goldCount.textContent = deliveredByType.gold;
+
+  inventoryTotal.textContent =
+    `${deliveredOres} / ${totalOres} Delivered`;
+
+  if (carriedOre) {
+    carryingStatus.textContent =
+      `Currently carrying: ${carriedOre.type.toUpperCase()} ORE`;
+    carryingStatus.style.color = colors[carriedOre.type];
+  } else {
+    carryingStatus.textContent = 'Currently carrying: Nothing';
+    carryingStatus.style.color = '#f5e5c0';
+  }
+}
+
 // PROGRESS SYSTEM
 function updateProgress() {
   const percentage = totalOres > 0
@@ -393,7 +521,6 @@ function drawNavigationArrow() {
   const dy = target.y - player.y;
   const angle = Math.atan2(dy, dx);
 
-  // Keep arrow slightly above the player
   const arrowX = player.x;
   const arrowY = player.y - 34;
 
@@ -401,11 +528,9 @@ function drawNavigationArrow() {
   ctx.translate(arrowX, arrowY);
   ctx.rotate(angle);
 
-  // Arrow glow
   ctx.shadowColor = '#f5d58b';
   ctx.shadowBlur = 15;
 
-  // Arrow body
   ctx.fillStyle = '#f5d58b';
   ctx.strokeStyle = '#fff4d4';
   ctx.lineWidth = 1.5;
@@ -422,7 +547,6 @@ function drawNavigationArrow() {
 
   ctx.restore();
 
-  // Target type label
   ctx.save();
   ctx.textAlign = 'center';
   ctx.font = 'bold 10px sans-serif';
@@ -591,6 +715,13 @@ function setup(l, resetScore = true) {
   carriedOre = null;
   deliveredOres = 0;
 
+  // Reset inventory for the new level
+  deliveredByType = {
+    copper: 0,
+    jade: 0,
+    gold: 0
+  };
+
   document.getElementById('pause').textContent = 'Pause';
   document.getElementById('next-level').style.display = 'none';
   document.getElementById('start-game').style.display = 'none';
@@ -617,6 +748,7 @@ function setup(l, resetScore = true) {
 
   totalOres = ores.length;
   updateProgress();
+  updateInventory();
 
   obstacles = l === 1 ? [
     {x:390,y:280,r:45},
@@ -746,9 +878,7 @@ function draw() {
     ctx.restore();
   }
 
-  // COMMIT 17: DRAW NAVIGATION ARROW
   drawNavigationArrow();
-
   drawParticles();
 
   // HUD
@@ -913,6 +1043,8 @@ function handleOreDelivery() {
 
     if (index !== -1) {
       carriedOre = ores.splice(index, 1)[0];
+
+      updateInventory();
       playPickupSound();
 
       status.textContent =
@@ -930,23 +1062,32 @@ function handleOreDelivery() {
 
     if (distance < 70) {
       if (collector.type === carriedOre.type) {
+        const deliveredType = carriedOre.type;
+
         createSparkles(
           collector.x,
           collector.y,
-          colors[carriedOre.type]
+          colors[deliveredType]
         );
 
         deliveredOres++;
+        deliveredByType[deliveredType]++;
         score++;
 
         updateHighScore();
+
         updateProgress();
+        updateInventory();
+
         playCollectSound();
 
         status.textContent =
-          `${carriedOre.type.toUpperCase()} delivered successfully!`;
+          `${deliveredType.toUpperCase()} delivered successfully!`;
 
         carriedOre = null;
+
+        // Refresh carrying status after delivery
+        updateInventory();
 
         if (deliveredOres === totalOres) {
           playLevelCompleteSound();
