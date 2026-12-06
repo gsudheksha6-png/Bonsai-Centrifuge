@@ -359,7 +359,6 @@ function draw() {
   ctx.font = '15px sans-serif';
   ctx.fillText(`Ore remaining: ${ores.length}`,20,56);
 
-  // Score Display
   ctx.fillStyle = '#e9c76b';
   ctx.font = 'bold 16px sans-serif';
   ctx.fillText(`Score: ${score}`,20,82);
@@ -393,39 +392,78 @@ function drawCollector(x,y,type) {
   ctx.fillText(type.toUpperCase(),x,y+5);
 }
 
+// IMPROVED COMPLETION SCREEN
 function overlay() {
-  ctx.fillStyle = '#07130dbb';
+  ctx.fillStyle = '#07130ddd';
   ctx.fillRect(0,0,W,H);
 
   ctx.textAlign = 'center';
+
+  if (gameState === 'start') {
+    ctx.fillStyle = '#f5e5c0';
+    ctx.font = 'bold 40px sans-serif';
+    ctx.fillText('BONSAI CENTRIFUGE',W/2,H/2-35);
+
+    ctx.font = '20px sans-serif';
+    ctx.fillText('Collect ores and guide them to matching rings!',W/2,H/2+10);
+
+    return;
+  }
+
+  if (gameState === 'won') {
+    ctx.fillStyle = '#e9c76b';
+    ctx.font = 'bold 40px sans-serif';
+    ctx.fillText('LEVEL 1 COMPLETE!',W/2,H/2-85);
+
+    ctx.fillStyle = '#f5e5c0';
+    ctx.font = '21px sans-serif';
+    ctx.fillText('Terrace 1 cleared successfully!',W/2,H/2-38);
+
+    ctx.fillStyle = '#67c38c';
+    ctx.font = 'bold 25px sans-serif';
+    ctx.fillText('Ore collected: 4 / 4',W/2,H/2+5);
+
+    ctx.fillStyle = '#e9c76b';
+    ctx.font = 'bold 23px sans-serif';
+    ctx.fillText(`Score: ${score}`,W/2,H/2+48);
+
+    ctx.fillStyle = '#f5e5c0';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('Tap Next Level or press ENTER to continue',W/2,H/2+100);
+
+    return;
+  }
+
+  if (gameState === 'allwon') {
+    ctx.fillStyle = '#e9c76b';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.fillText('YOU WIN!',W/2,H/2-90);
+
+    ctx.fillStyle = '#f5e5c0';
+    ctx.font = '22px sans-serif';
+    ctx.fillText('Both terraces cleared successfully!',W/2,H/2-42);
+
+    ctx.fillStyle = '#67c38c';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText('All 9 ores collected!',W/2,H/2+5);
+
+    ctx.fillStyle = '#e9c76b';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText(`Final Score: ${score}`,W/2,H/2+50);
+
+    ctx.fillStyle = '#f5e5c0';
+    ctx.font = '19px sans-serif';
+    ctx.fillText('Amazing work! Press R to play again',W/2,H/2+105);
+
+    return;
+  }
+
   ctx.fillStyle = '#f5e5c0';
   ctx.font = 'bold 40px sans-serif';
-
-  ctx.fillText(
-    gameState === 'start'
-      ? 'BONSAI CENTRIFUGE'
-      : gameState === 'won'
-      ? 'LEVEL COMPLETE!'
-      : gameState === 'allwon'
-      ? 'YOU WIN!'
-      : 'TRY AGAIN',
-    W/2,
-    H/2-35
-  );
+  ctx.fillText('TRY AGAIN',W/2,H/2-35);
 
   ctx.font = '20px sans-serif';
-
-  ctx.fillText(
-    gameState === 'start'
-      ? 'Collect ores and guide them to matching rings!'
-      : gameState === 'allwon'
-      ? 'Both terraces cleared!'
-      : gameState === 'won'
-      ? 'Press Enter for Level 2'
-      : 'Press R to restart',
-    W/2,
-    H/2+10
-  );
+  ctx.fillText('Press R to restart',W/2,H/2+10);
 }
 
 function update() {
@@ -472,25 +510,14 @@ function update() {
     let d = Math.hypot(player.x-o.x,player.y-o.y);
 
     if(d < player.r+o.r) {
-      let target = {
-        copper:{x:840,y:130},
-        jade:{x:840,y:280},
-        gold:{x:840,y:430}
-      }[o.type];
-
-      o.x = target.x;
-      o.y = target.y;
-
       score++;
       playCollectSound();
-
       return false;
     }
 
     return true;
   });
 
-  // Update status
   status.textContent = `Level ${level} · ${ores.length} ores remaining`;
 
   // Level completion
@@ -500,11 +527,13 @@ function update() {
     gameState = level === 1 ? 'won' : 'allwon';
 
     status.textContent = level === 1
-      ? 'Level 1 complete! Tap Next Level'
-      : 'You cleared both levels!';
+      ? 'Level 1 complete! Continue to Level 2'
+      : 'Congratulations! You completed the game!';
 
     document.getElementById('next-level').style.display =
       level === 1 ? 'inline-block' : 'none';
+
+    document.getElementById('pause').textContent = 'Pause';
   }
 
   frame++;
