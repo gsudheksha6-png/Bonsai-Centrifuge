@@ -254,7 +254,7 @@ let level = 1;
 let player;
 let ores;
 let obstacles;
-let score;
+let score = 0;
 let gameState = 'start';
 let isPaused = false;
 let keys = {};
@@ -446,15 +446,32 @@ function draw() {
     56
   );
 
+  // Score Display
+
+  ctx.fillStyle = '#e9c76b';
+  ctx.font = 'bold 16px sans-serif';
+
+  ctx.fillText(
+    `Score: ${score}`,
+    20,
+    82
+  );
+
   if (isPaused && gameState === 'playing') {
+
     ctx.fillStyle = '#07130dbb';
     ctx.fillRect(0,0,W,H);
+
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f5e5c0';
     ctx.font = 'bold 42px sans-serif';
+
     ctx.fillText('PAUSED',W/2,H/2);
+
   } else if(gameState !== 'playing') {
+
     overlay();
+
   }
 
 }
@@ -602,6 +619,11 @@ function update() {
 
   });
 
+  // Update status
+
+  status.textContent =
+    `Level ${level} · ${ores.length} ores remaining`;
+
   // Level completion
 
   if(ores.length === 0) {
@@ -640,9 +662,14 @@ function loop() {
 document.getElementById('start-game').addEventListener('click', () => {
 
   if (gameState === 'start') {
+
     gameState = 'playing';
+
     document.getElementById('start-game').style.display = 'none';
-    status.textContent = `Level ${level} · ${ores.length} ores remaining`;
+
+    status.textContent =
+      `Level ${level} · ${ores.length} ores remaining`;
+
   }
 
 });
@@ -746,8 +773,11 @@ document.getElementById('restart').addEventListener('click', () => {
 // Initial start screen
 
 setup(1);
+
 gameState = 'start';
+
 document.getElementById('start-game').style.display = 'inline-block';
+
 status.textContent = 'Welcome! Press Start Game to play';
 
 loop();
