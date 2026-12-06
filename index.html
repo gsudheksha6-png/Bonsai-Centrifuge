@@ -326,6 +326,44 @@ function updateProgress() {
   progressFill.style.width = `${percentage}%`;
 }
 
+// OBJECTIVE GUIDANCE SYSTEM
+function getObjectiveHint() {
+  if (carriedOre) {
+    const collector = {
+      copper: { x: 840, y: 130 },
+      jade: { x: 840, y: 280 },
+      gold: { x: 840, y: 430 }
+    }[carriedOre.type];
+
+    const distance = Math.round(
+      Math.hypot(player.x - collector.x, player.y - collector.y)
+    );
+
+    return `Target: ${carriedOre.type.toUpperCase()} Collector · ${distance}px away`;
+  }
+
+  if (ores.length > 0) {
+    let nearestOre = ores[0];
+    let nearestDistance = Infinity;
+
+    ores.forEach(ore => {
+      const distance = Math.hypot(
+        player.x - ore.x,
+        player.y - ore.y
+      );
+
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestOre = ore;
+      }
+    });
+
+    return `Next: ${nearestOre.type.toUpperCase()} Ore · ${Math.round(nearestDistance)}px away`;
+  }
+
+  return 'All ores collected!';
+}
+
 // SOUND EFFECTS
 function initAudio() {
   const AudioContextClass =
@@ -577,6 +615,11 @@ function draw() {
   ctx.font = 'bold 16px sans-serif';
   ctx.fillText(`High Score: ${highScore}`, 20, 128);
 
+  // OBJECTIVE HINT
+  ctx.fillStyle = '#f5e5c0';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText(getObjectiveHint(), 20, 153);
+
   if (isPaused && gameState === 'playing') {
     ctx.fillStyle = '#07130dbb';
     ctx.fillRect(0, 0, W, H);
@@ -590,6 +633,7 @@ function draw() {
   }
 }
 
+// COLLECTOR
 function drawCollector(x, y, type) {
   const active = carriedOre && carriedOre.type === type;
 
@@ -703,8 +747,6 @@ function overlay() {
 
 // ORE PICKUP AND DELIVERY
 function handleOreDelivery() {
-
-  // Pick up an ore when player touches it
   if (!carriedOre) {
     const index = ores.findIndex(o => {
       const distance = Math.hypot(player.x - o.x, player.y - o.y);
@@ -722,7 +764,6 @@ function handleOreDelivery() {
     return;
   }
 
-  // Collector positions
   const collectors = [
     {x:840, y:130, type:'copper'},
     {x:840, y:280, type:'jade'},
@@ -736,9 +777,7 @@ function handleOreDelivery() {
     );
 
     if (distance < 70) {
-
       if (collector.type === carriedOre.type) {
-        // Correct delivery
         createSparkles(
           collector.x,
           collector.y,
@@ -757,7 +796,6 @@ function handleOreDelivery() {
 
         carriedOre = null;
 
-        // Check level completion
         if (deliveredOres === totalOres) {
           playLevelCompleteSound();
 
@@ -770,7 +808,6 @@ function handleOreDelivery() {
           document.getElementById('next-level').style.display =
             level === 1 ? 'inline-block' : 'none';
         }
-
       } else {
         status.textContent =
           `Wrong ring! Take your ${carriedOre.type.toUpperCase()} ore to its matching collector.`;
