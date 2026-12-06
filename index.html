@@ -22,11 +22,8 @@ body {
 }
 
 main { width: min(960px, 100%); }
-
 header { text-align: center; margin-bottom: 12px; }
-
 h1 { margin: 0; color: #d9b779; letter-spacing: 1px; }
-
 header p { margin: 5px; color: #c8d2c6; }
 
 .panel {
@@ -47,7 +44,6 @@ canvas {
   touch-action: none;
 }
 
-/* LEVEL PROGRESS BAR */
 .progress-section {
   margin-top: 14px;
   padding: 10px 12px;
@@ -171,7 +167,7 @@ small { color: #c7d1c6; }
 
 <header>
   <h1>🌿 Bonsai Centrifuge</h1>
-  <p>Collect every ore and guide it into the matching collector ring. Use the arrow buttons or keyboard to move!</p>
+  <p>Collect each ore and deliver it to its matching collector ring!</p>
 </header>
 
 <div class="panel">
@@ -227,19 +223,27 @@ const H = canvas.height;
 
 let level = 1;
 let player;
-let ores;
-let obstacles;
+let ores = [];
+let obstacles = [];
 let score = 0;
 let totalOres = 0;
+let deliveredOres = 0;
+let carriedOre = null;
+
 let gameState = 'start';
 let isPaused = false;
 let keys = {};
 let frame = 0;
 let audioContext = null;
-
-// PARTICLE SYSTEM
 let particles = [];
 
+const colors = {
+  copper: '#d98b56',
+  jade: '#67c38c',
+  gold: '#e9c76b'
+};
+
+// PARTICLE SYSTEM
 function createSparkles(x, y, color) {
   for (let i = 0; i < 14; i++) {
     const angle = Math.random() * Math.PI * 2;
@@ -309,16 +313,15 @@ function updateHighScore() {
   }
 }
 
-// LEVEL PROGRESS SYSTEM
+// PROGRESS SYSTEM
 function updateProgress() {
-  const collected = totalOres - ores.length;
   const percentage = totalOres > 0
-    ? Math.round((collected / totalOres) * 100)
+    ? Math.round((deliveredOres / totalOres) * 100)
     : 0;
 
   progressLabel.textContent = `Level ${level} Progress`;
   progressCount.textContent =
-    `${collected} / ${totalOres} Ores · ${percentage}%`;
+    `${deliveredOres} / ${totalOres} Delivered · ${percentage}%`;
 
   progressFill.style.width = `${percentage}%`;
 }
@@ -359,6 +362,10 @@ function playTone(frequency, duration = 0.12, type = 'sine', volume = 0.045) {
   oscillator.stop(now + duration);
 }
 
+function playPickupSound() {
+  playTone(440, 0.12, 'sine', 0.04);
+}
+
 function playCollectSound() {
   playTone(660, 0.10, 'sine', 0.04);
 
@@ -376,12 +383,6 @@ function playLevelCompleteSound() {
   }
 }
 
-const colors = {
-  copper: '#d98b56',
-  jade: '#67c38c',
-  gold: '#e9c76b'
-};
-
 // GAME SETUP
 function setup(l, resetScore = true) {
   level = l;
@@ -395,6 +396,8 @@ function setup(l, resetScore = true) {
   frame = 0;
   keys = {};
   particles = [];
+  carriedOre = null;
+  deliveredOres = 0;
 
   document.getElementById('pause').textContent = 'Pause';
   document.getElementById('next-level').style.display = 'none';
@@ -435,30 +438,30 @@ function setup(l, resetScore = true) {
     {x:750,y:410,r:30}
   ];
 
-  status.textContent = `Level ${l} · ${ores.length} ores remaining`;
+  status.textContent = `Level ${l} · Find your first ore`;
 }
 
 // DRAW GAME
 function draw() {
-  ctx.clearRect(0,0,W,H);
+  ctx.clearRect(0, 0, W, H);
 
   ctx.strokeStyle = '#29473a';
   ctx.lineWidth = 2;
 
-  for(let i=0;i<5;i++) {
+  for (let i = 0; i < 5; i++) {
     ctx.beginPath();
-    ctx.ellipse(450,280,130+i*90,70+i*62,0,0,Math.PI*2);
+    ctx.ellipse(450, 280, 130 + i * 90, 70 + i * 62, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  drawCollector(840,130,'copper');
-  drawCollector(840,280,'jade');
-  drawCollector(840,430,'gold');
+  drawCollector(840, 130, 'copper');
+  drawCollector(840, 280, 'jade');
+  drawCollector(840, 430, 'gold');
 
   obstacles.forEach(o => {
     ctx.fillStyle = '#74583c';
     ctx.beginPath();
-    ctx.arc(o.x,o.y,o.r,0,Math.PI*2);
+    ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = '#ad8a5e';
@@ -468,7 +471,7 @@ function draw() {
     ctx.fillStyle = '#d8c29a';
     ctx.font = '18px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('✦',o.x,o.y+6);
+    ctx.fillText('✦', o.x, o.y + 6);
   });
 
   // ANIMATED ORES
@@ -479,12 +482,9 @@ function draw() {
     const nearby = distance < 90;
 
     ctx.save();
-
-    // Glow effect
     ctx.shadowColor = colors[o.type];
     ctx.shadowBlur = nearby ? glow + 12 : glow;
 
-    // Outer glow ring
     ctx.globalAlpha = 0.25 + Math.sin(frame * 0.08 + o.x) * 0.12;
     ctx.strokeStyle = colors[o.type];
     ctx.lineWidth = 3;
@@ -494,9 +494,8 @@ function draw() {
     ctx.stroke();
 
     ctx.globalAlpha = 1;
-
-    // Main ore
     ctx.fillStyle = colors[o.type];
+
     ctx.beginPath();
     ctx.arc(o.x, o.y, o.r * pulse, 0, Math.PI * 2);
     ctx.fill();
@@ -505,7 +504,6 @@ function draw() {
     ctx.lineWidth = nearby ? 3 : 2;
     ctx.stroke();
 
-    // Ore letter
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#1c2922';
     ctx.font = 'bold 10px sans-serif';
@@ -518,7 +516,7 @@ function draw() {
   // PLAYER
   ctx.fillStyle = '#f4e4b4';
   ctx.beginPath();
-  ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
+  ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.strokeStyle = '#d5ae70';
@@ -528,231 +526,308 @@ function draw() {
   ctx.fillStyle = '#183025';
   ctx.font = 'bold 12px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('YOU',player.x,player.y+4);
+  ctx.fillText('YOU', player.x, player.y + 4);
 
-  // SPARKLE PARTICLES
+  // CARRIED ORE
+  if (carriedOre) {
+    const carryX = player.x + 21;
+    const carryY = player.y - 22;
+
+    ctx.save();
+    ctx.shadowColor = colors[carriedOre.type];
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = colors[carriedOre.type];
+
+    ctx.beginPath();
+    ctx.arc(carryX, carryY, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#fff4d4';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#1c2922';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.fillText(carriedOre.type[0].toUpperCase(), carryX, carryY + 3);
+
+    ctx.restore();
+  }
+
   drawParticles();
 
   // HUD
   ctx.textAlign = 'left';
   ctx.fillStyle = '#f4ead5';
   ctx.font = 'bold 18px sans-serif';
-  ctx.fillText(`Level ${level}`,20,32);
+  ctx.fillText(`Level ${level}`, 20, 32);
 
   ctx.font = '15px sans-serif';
-  ctx.fillText(`Ore remaining: ${ores.length}`,20,56);
+  ctx.fillText(`Ores on ground: ${ores.length}`, 20, 56);
+
+  ctx.fillStyle = '#67c38c';
+  ctx.font = '15px sans-serif';
+  ctx.fillText(`Delivered: ${deliveredOres}/${totalOres}`, 20, 80);
 
   ctx.fillStyle = '#e9c76b';
   ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`Score: ${score}`,20,82);
+  ctx.fillText(`Score: ${score}`, 20, 104);
 
   ctx.fillStyle = '#67c38c';
   ctx.font = 'bold 16px sans-serif';
-  ctx.fillText(`High Score: ${highScore}`,20,108);
+  ctx.fillText(`High Score: ${highScore}`, 20, 128);
 
   if (isPaused && gameState === 'playing') {
     ctx.fillStyle = '#07130dbb';
-    ctx.fillRect(0,0,W,H);
+    ctx.fillRect(0, 0, W, H);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f5e5c0';
     ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('PAUSED',W/2,H/2);
-  } else if(gameState !== 'playing') {
+    ctx.fillText('PAUSED', W / 2, H / 2);
+  } else if (gameState !== 'playing') {
     overlay();
   }
 }
 
-function drawCollector(x,y,type) {
-  ctx.fillStyle = colors[type]+'22';
+function drawCollector(x, y, type) {
+  const active = carriedOre && carriedOre.type === type;
+
+  ctx.save();
+
+  ctx.fillStyle = colors[type] + '22';
   ctx.strokeStyle = colors[type];
-  ctx.lineWidth = 4;
+  ctx.lineWidth = active ? 7 : 4;
+
+  if (active) {
+    ctx.shadowColor = colors[type];
+    ctx.shadowBlur = 22;
+  }
 
   ctx.beginPath();
-  ctx.arc(x,y,52,0,Math.PI*2);
+  ctx.arc(x, y, 52, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
+  ctx.shadowBlur = 0;
   ctx.fillStyle = colors[type];
   ctx.textAlign = 'center';
   ctx.font = 'bold 13px sans-serif';
-  ctx.fillText(type.toUpperCase(),x,y+5);
+  ctx.fillText(type.toUpperCase(), x, y + 5);
+
+  ctx.restore();
 }
 
 // COMPLETION SCREEN
 function overlay() {
   ctx.fillStyle = '#07130ddd';
-  ctx.fillRect(0,0,W,H);
+  ctx.fillRect(0, 0, W, H);
 
   ctx.textAlign = 'center';
 
   if (gameState === 'start') {
     ctx.fillStyle = '#f5e5c0';
     ctx.font = 'bold 40px sans-serif';
-    ctx.fillText('BONSAI CENTRIFUGE',W/2,H/2-35);
+    ctx.fillText('BONSAI CENTRIFUGE', W / 2, H / 2 - 35);
 
     ctx.font = '20px sans-serif';
-    ctx.fillText('Collect ores and guide them to matching rings!',W/2,H/2+10);
+    ctx.fillText('Deliver every ore to its matching collector!', W / 2, H / 2 + 10);
 
     ctx.fillStyle = '#67c38c';
     ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(`Personal Best: ${highScore}`,W/2,H/2+55);
-
+    ctx.fillText(`Personal Best: ${highScore}`, W / 2, H / 2 + 55);
     return;
   }
 
   if (gameState === 'won') {
     ctx.fillStyle = '#e9c76b';
     ctx.font = 'bold 40px sans-serif';
-    ctx.fillText('LEVEL 1 COMPLETE!',W/2,H/2-85);
+    ctx.fillText('LEVEL 1 COMPLETE!', W / 2, H / 2 - 85);
 
     ctx.fillStyle = '#f5e5c0';
     ctx.font = '21px sans-serif';
-    ctx.fillText('Terrace 1 cleared successfully!',W/2,H/2-38);
+    ctx.fillText('All ores delivered to the correct rings!', W / 2, H / 2 - 38);
 
     ctx.fillStyle = '#67c38c';
     ctx.font = 'bold 25px sans-serif';
-    ctx.fillText('Ore collected: 4 / 4',W/2,H/2+5);
+    ctx.fillText(`Delivered: ${deliveredOres} / ${totalOres}`, W / 2, H / 2 + 5);
 
     ctx.fillStyle = '#e9c76b';
     ctx.font = 'bold 23px sans-serif';
-    ctx.fillText(`Score: ${score}`,W/2,H/2+48);
+    ctx.fillText(`Score: ${score}`, W / 2, H / 2 + 48);
 
     ctx.fillStyle = '#67c38c';
     ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(`High Score: ${highScore}`,W/2,H/2+80);
+    ctx.fillText(`High Score: ${highScore}`, W / 2, H / 2 + 80);
 
     ctx.fillStyle = '#f5e5c0';
     ctx.font = '18px sans-serif';
-    ctx.fillText('Tap Next Level or press ENTER to continue',W/2,H/2+120);
-
+    ctx.fillText('Tap Next Level or press ENTER to continue', W / 2, H / 2 + 120);
     return;
   }
 
   if (gameState === 'allwon') {
     ctx.fillStyle = '#e9c76b';
     ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('YOU WIN!',W/2,H/2-100);
+    ctx.fillText('YOU WIN!', W / 2, H / 2 - 100);
 
     ctx.fillStyle = '#f5e5c0';
     ctx.font = '22px sans-serif';
-    ctx.fillText('Both terraces cleared successfully!',W/2,H/2-55);
+    ctx.fillText('Both terraces cleared successfully!', W / 2, H / 2 - 55);
 
     ctx.fillStyle = '#67c38c';
     ctx.font = 'bold 26px sans-serif';
-    ctx.fillText('All 9 ores collected!',W/2,H/2-10);
+    ctx.fillText('All 9 ores delivered!', W / 2, H / 2 - 10);
 
     ctx.fillStyle = '#e9c76b';
     ctx.font = 'bold 24px sans-serif';
-    ctx.fillText(`Final Score: ${score}`,W/2,H/2+35);
+    ctx.fillText(`Final Score: ${score}`, W / 2, H / 2 + 35);
 
     ctx.fillStyle = '#67c38c';
     ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(`Personal Best: ${highScore}`,W/2,H/2+75);
+    ctx.fillText(`Personal Best: ${highScore}`, W / 2, H / 2 + 75);
 
     ctx.fillStyle = '#f5e5c0';
     ctx.font = '19px sans-serif';
-    ctx.fillText('Amazing work! Press R to play again',W/2,H/2+120);
-
+    ctx.fillText('Amazing work! Press R to play again', W / 2, H / 2 + 120);
     return;
   }
 
   ctx.fillStyle = '#f5e5c0';
   ctx.font = 'bold 40px sans-serif';
-  ctx.fillText('TRY AGAIN',W/2,H/2-35);
+  ctx.fillText('TRY AGAIN', W / 2, H / 2 - 35);
 
   ctx.font = '20px sans-serif';
-  ctx.fillText('Press R to restart',W/2,H/2+10);
+  ctx.fillText('Press R to restart', W / 2, H / 2 + 10);
+}
+
+// ORE PICKUP AND DELIVERY
+function handleOreDelivery() {
+
+  // Pick up an ore when player touches it
+  if (!carriedOre) {
+    const index = ores.findIndex(o => {
+      const distance = Math.hypot(player.x - o.x, player.y - o.y);
+      return distance < player.r + o.r + 3;
+    });
+
+    if (index !== -1) {
+      carriedOre = ores.splice(index, 1)[0];
+      playPickupSound();
+
+      status.textContent =
+        `${carriedOre.type.toUpperCase()} ore picked up! Find its matching ring.`;
+    }
+
+    return;
+  }
+
+  // Collector positions
+  const collectors = [
+    {x:840, y:130, type:'copper'},
+    {x:840, y:280, type:'jade'},
+    {x:840, y:430, type:'gold'}
+  ];
+
+  for (const collector of collectors) {
+    const distance = Math.hypot(
+      player.x - collector.x,
+      player.y - collector.y
+    );
+
+    if (distance < 70) {
+
+      if (collector.type === carriedOre.type) {
+        // Correct delivery
+        createSparkles(
+          collector.x,
+          collector.y,
+          colors[carriedOre.type]
+        );
+
+        deliveredOres++;
+        score++;
+
+        updateHighScore();
+        updateProgress();
+        playCollectSound();
+
+        status.textContent =
+          `${carriedOre.type.toUpperCase()} delivered successfully!`;
+
+        carriedOre = null;
+
+        // Check level completion
+        if (deliveredOres === totalOres) {
+          playLevelCompleteSound();
+
+          gameState = level === 1 ? 'won' : 'allwon';
+
+          status.textContent = level === 1
+            ? 'Level 1 complete! Continue to Level 2'
+            : 'Congratulations! You completed the game!';
+
+          document.getElementById('next-level').style.display =
+            level === 1 ? 'inline-block' : 'none';
+        }
+
+      } else {
+        status.textContent =
+          `Wrong ring! Take your ${carriedOre.type.toUpperCase()} ore to its matching collector.`;
+      }
+
+      return;
+    }
+  }
 }
 
 // GAME UPDATE
 function update() {
-  if(gameState !== 'playing' || isPaused) return;
+  if (gameState !== 'playing' || isPaused) return;
 
   frame++;
-
-  // UPDATE PARTICLES
   updateParticles();
 
   let dx = 0;
   let dy = 0;
 
-  if(keys.ArrowLeft || keys.a || keys.A) dx--;
-  if(keys.ArrowRight || keys.d || keys.D) dx++;
-  if(keys.ArrowUp || keys.w || keys.W) dy--;
-  if(keys.ArrowDown || keys.s || keys.S) dy++;
+  if (keys.ArrowLeft || keys.a || keys.A) dx--;
+  if (keys.ArrowRight || keys.d || keys.D) dx++;
+  if (keys.ArrowUp || keys.w || keys.W) dy--;
+  if (keys.ArrowDown || keys.s || keys.S) dy++;
 
-  if(dx && dy) {
+  if (dx && dy) {
     dx *= 0.707;
     dy *= 0.707;
   }
 
   player.x = Math.max(
     player.r,
-    Math.min(W-player.r-70,player.x+dx*player.speed)
+    Math.min(W - player.r - 70, player.x + dx * player.speed)
   );
 
   player.y = Math.max(
-    player.r+65,
-    Math.min(H-player.r,player.y+dy*player.speed)
+    player.r + 65,
+    Math.min(H - player.r, player.y + dy * player.speed)
   );
 
-  // Collision detection
+  // OBSTACLE COLLISION
   obstacles.forEach(o => {
-    let vx = player.x-o.x;
-    let vy = player.y-o.y;
-    let d = Math.hypot(vx,vy);
-    let min = o.r+player.r;
+    let vx = player.x - o.x;
+    let vy = player.y - o.y;
+    let d = Math.hypot(vx, vy);
+    let min = o.r + player.r;
 
-    if(d < min && d > 0) {
-      player.x = o.x+vx/d*min;
-      player.y = o.y+vy/d*min;
+    if (d < min && d > 0) {
+      player.x = o.x + vx / d * min;
+      player.y = o.y + vy / d * min;
     }
   });
 
-  // ORE COLLECTION
-  const previousOreCount = ores.length;
-
-  ores = ores.filter(o => {
-    let d = Math.hypot(player.x-o.x,player.y-o.y);
-
-    if(d < player.r+o.r) {
-      score++;
-      updateHighScore();
-
-      // CREATE COLLECTION SPARKLES
-      createSparkles(o.x, o.y, colors[o.type]);
-
-      playCollectSound();
-      return false;
-    }
-
-    return true;
-  });
-
-  if (ores.length !== previousOreCount) {
-    updateProgress();
-  }
-
-  status.textContent = `Level ${level} · ${ores.length} ores remaining`;
-
-  // LEVEL COMPLETION
-  if(ores.length === 0) {
-    playLevelCompleteSound();
-
-    gameState = level === 1 ? 'won' : 'allwon';
-
-    status.textContent = level === 1
-      ? 'Level 1 complete! Continue to Level 2'
-      : 'Congratulations! You completed the game!';
-
-    document.getElementById('next-level').style.display =
-      level === 1 ? 'inline-block' : 'none';
-
-    document.getElementById('pause').textContent = 'Pause';
-  }
+  handleOreDelivery();
 }
 
+// GAME LOOP
 function loop() {
   if (!isPaused && gameState === 'playing') {
     update();
@@ -769,7 +844,7 @@ document.getElementById('start-game').addEventListener('click', () => {
   if (gameState === 'start') {
     gameState = 'playing';
     document.getElementById('start-game').style.display = 'none';
-    status.textContent = `Level ${level} · ${ores.length} ores remaining`;
+    status.textContent = `Level ${level} · Find your first ore`;
   }
 });
 
@@ -778,6 +853,7 @@ document.getElementById('pause').addEventListener('click', () => {
   if (gameState !== 'playing') return;
 
   isPaused = !isPaused;
+
   document.getElementById('pause').textContent =
     isPaused ? 'Resume' : 'Pause';
 });
@@ -791,17 +867,17 @@ document.getElementById('next-level').addEventListener('click', () => {
 
 // KEYBOARD CONTROLS
 window.addEventListener('keydown', e => {
-  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
     e.preventDefault();
   }
 
   keys[e.key] = true;
 
-  if(e.key.toLowerCase() === 'r') {
+  if (e.key.toLowerCase() === 'r') {
     setup(level);
   }
 
-  if(e.key === 'Enter' && gameState === 'won') {
+  if (e.key === 'Enter' && gameState === 'won') {
     setup(2, false);
   }
 });
