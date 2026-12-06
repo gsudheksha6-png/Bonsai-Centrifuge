@@ -178,7 +178,6 @@ small { color: #c7d1c6; }
 
 <canvas id="game" width="900" height="560" aria-label="Bonsai Centrifuge game"></canvas>
 
-<!-- LEVEL PROGRESS -->
 <div class="progress-section">
   <div class="progress-info">
     <span id="progress-label">Level 1 Progress</span>
@@ -237,6 +236,55 @@ let isPaused = false;
 let keys = {};
 let frame = 0;
 let audioContext = null;
+
+// PARTICLE SYSTEM
+let particles = [];
+
+function createSparkles(x, y, color) {
+  for (let i = 0; i < 14; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1.5 + Math.random() * 3;
+
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      size: 2 + Math.random() * 3,
+      color
+    });
+  }
+}
+
+function updateParticles() {
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= 0.96;
+    p.vy *= 0.96;
+    p.life -= 0.025;
+    p.size *= 0.98;
+  });
+
+  particles = particles.filter(p => p.life > 0);
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 12;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  });
+}
 
 // HIGH SCORE SYSTEM
 function loadHighScore() {
@@ -346,6 +394,7 @@ function setup(l, resetScore = true) {
   isPaused = false;
   frame = 0;
   keys = {};
+  particles = [];
 
   document.getElementById('pause').textContent = 'Pause';
   document.getElementById('next-level').style.display = 'none';
@@ -422,22 +471,51 @@ function draw() {
     ctx.fillText('✦',o.x,o.y+6);
   });
 
+  // ANIMATED ORES
   ores.forEach(o => {
-    ctx.fillStyle = colors[o.type];
-    ctx.beginPath();
-    ctx.arc(o.x,o.y,o.r,0,Math.PI*2);
-    ctx.fill();
+    const pulse = 1 + Math.sin(frame * 0.08 + o.x) * 0.12;
+    const glow = 12 + Math.sin(frame * 0.08 + o.y) * 6;
+    const distance = Math.hypot(player.x - o.x, player.y - o.y);
+    const nearby = distance < 90;
 
-    ctx.strokeStyle = '#fff4d4';
-    ctx.lineWidth = 2;
+    ctx.save();
+
+    // Glow effect
+    ctx.shadowColor = colors[o.type];
+    ctx.shadowBlur = nearby ? glow + 12 : glow;
+
+    // Outer glow ring
+    ctx.globalAlpha = 0.25 + Math.sin(frame * 0.08 + o.x) * 0.12;
+    ctx.strokeStyle = colors[o.type];
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r + 8 + Math.sin(frame * 0.08) * 2, 0, Math.PI * 2);
     ctx.stroke();
 
+    ctx.globalAlpha = 1;
+
+    // Main ore
+    ctx.fillStyle = colors[o.type];
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = nearby ? '#ffffff' : '#fff4d4';
+    ctx.lineWidth = nearby ? 3 : 2;
+    ctx.stroke();
+
+    // Ore letter
+    ctx.shadowBlur = 0;
     ctx.fillStyle = '#1c2922';
     ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(o.type[0].toUpperCase(),o.x,o.y+4);
+    ctx.fillText(o.type[0].toUpperCase(), o.x, o.y + 4);
+
+    ctx.restore();
   });
 
+  // PLAYER
   ctx.fillStyle = '#f4e4b4';
   ctx.beginPath();
   ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
@@ -451,6 +529,9 @@ function draw() {
   ctx.font = 'bold 12px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('YOU',player.x,player.y+4);
+
+  // SPARKLE PARTICLES
+  drawParticles();
 
   // HUD
   ctx.textAlign = 'left';
@@ -588,6 +669,11 @@ function overlay() {
 function update() {
   if(gameState !== 'playing' || isPaused) return;
 
+  frame++;
+
+  // UPDATE PARTICLES
+  updateParticles();
+
   let dx = 0;
   let dy = 0;
 
@@ -633,6 +719,10 @@ function update() {
     if(d < player.r+o.r) {
       score++;
       updateHighScore();
+
+      // CREATE COLLECTION SPARKLES
+      createSparkles(o.x, o.y, colors[o.type]);
+
       playCollectSound();
       return false;
     }
@@ -640,7 +730,6 @@ function update() {
     return true;
   });
 
-  // Update progress only when an ore is collected
   if (ores.length !== previousOreCount) {
     updateProgress();
   }
@@ -662,12 +751,10 @@ function update() {
 
     document.getElementById('pause').textContent = 'Pause';
   }
-
-  frame++;
 }
 
 function loop() {
-  if (!isPaused) {
+  if (!isPaused && gameState === 'playing') {
     update();
   }
 
