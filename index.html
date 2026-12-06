@@ -244,6 +244,7 @@ small {
   </span>
 
   <button id="restart">Restart</button>
+  <button id="next-level" style="display:none;">Next Level →</button>
 
 </div>
 
@@ -608,8 +609,11 @@ function update() {
       : 'allwon';
 
     status.textContent = level === 1
-      ? 'Level 1 complete! Press Enter for Level 2'
+      ? 'Level 1 complete! Tap Next Level'
       : 'You cleared both levels!';
+
+    document.getElementById('next-level').style.display =
+      level === 1 ? 'inline-block' : 'none';
 
   }
 
@@ -627,6 +631,13 @@ function loop() {
 }
 
 // Keyboard controls
+
+document.getElementById('next-level').addEventListener('click', () => {
+  if (gameState === 'won' && level === 1) {
+    setup(2);
+    document.getElementById('next-level').style.display = 'none';
+  }
+});
 
 window.addEventListener('keydown', e => {
 
