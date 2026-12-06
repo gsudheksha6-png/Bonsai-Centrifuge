@@ -98,8 +98,6 @@ small {
   color: #c7d1c6;
 }
 
-/* Mobile touch controls */
-
 .mobile-controls {
   display: none;
   justify-content: center;
@@ -134,7 +132,6 @@ small {
 }
 
 @media (max-width: 900px), (pointer: coarse) {
-
   body {
     padding: 8px;
     align-items: flex-start;
@@ -213,37 +210,28 @@ small {
   aria-label="Bonsai Centrifuge game">
 </canvas>
 
-<!-- Mobile Touch Controls -->
-
 <div class="mobile-controls">
-
   <div class="control-pad">
-
     <span></span>
-
     <button type="button" data-key="ArrowUp">▲</button>
-
     <span></span>
-
     <button type="button" data-key="ArrowLeft">◀</button>
-
     <button type="button" data-key="ArrowDown">▼</button>
-
     <button type="button" data-key="ArrowRight">▶</button>
-
   </div>
-
 </div>
 
 <div class="controls">
 
-  <span id="status">Level 1 · Collect all ores</span>
+  <span id="status">Welcome to Bonsai Centrifuge</span>
 
   <span>
     <small>Move: WASD / Arrow keys · Restart: R</small>
   </span>
 
+  <button id="start-game">Start Game</button>
   <button id="restart">Restart</button>
+  <button id="pause">Pause</button>
   <button id="next-level" style="display:none;">Next Level →</button>
 
 </div>
@@ -267,7 +255,8 @@ let player;
 let ores;
 let obstacles;
 let score;
-let gameState;
+let gameState = 'start';
+let isPaused = false;
 let keys = {};
 let frame = 0;
 
@@ -282,8 +271,13 @@ function setup(l) {
   level = l;
   score = 0;
   gameState = 'playing';
+  isPaused = false;
   frame = 0;
   keys = {};
+
+  document.getElementById('pause').textContent = 'Pause';
+  document.getElementById('next-level').style.display = 'none';
+  document.getElementById('start-game').style.display = 'none';
 
   player = {
     x: 90,
@@ -452,7 +446,14 @@ function draw() {
     56
   );
 
-  if(gameState !== 'playing') {
+  if (isPaused && gameState === 'playing') {
+    ctx.fillStyle = '#07130dbb';
+    ctx.fillRect(0,0,W,H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f5e5c0';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.fillText('PAUSED',W/2,H/2);
+  } else if(gameState !== 'playing') {
     overlay();
   }
 
@@ -488,11 +489,12 @@ function overlay() {
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#f5e5c0';
-
   ctx.font = 'bold 40px sans-serif';
 
   ctx.fillText(
-    gameState === 'won'
+    gameState === 'start'
+      ? 'BONSAI CENTRIFUGE'
+      : gameState === 'won'
       ? 'LEVEL COMPLETE!'
       : gameState === 'allwon'
       ? 'YOU WIN!'
@@ -504,7 +506,9 @@ function overlay() {
   ctx.font = '20px sans-serif';
 
   ctx.fillText(
-    gameState === 'allwon'
+    gameState === 'start'
+      ? 'Collect ores and guide them to matching rings!'
+      : gameState === 'allwon'
       ? 'Both terraces cleared!'
       : gameState === 'won'
       ? 'Press Enter for Level 2'
@@ -517,7 +521,7 @@ function overlay() {
 
 function update() {
 
-  if(gameState !== 'playing') return;
+  if(gameState !== 'playing' || isPaused) return;
 
   let dx = 0;
   let dy = 0;
@@ -580,11 +584,9 @@ function update() {
     if(d < player.r+o.r) {
 
       let target = {
-
         copper:{x:840,y:130},
         jade:{x:840,y:280},
         gold:{x:840,y:430}
-
       }[o.type];
 
       o.x = target.x;
@@ -623,21 +625,52 @@ function update() {
 
 function loop() {
 
-  update();
+  if (!isPaused) {
+    update();
+  }
+
   draw();
 
   requestAnimationFrame(loop);
 
 }
 
-// Keyboard controls
+// Start button
+
+document.getElementById('start-game').addEventListener('click', () => {
+
+  if (gameState === 'start') {
+    gameState = 'playing';
+    document.getElementById('start-game').style.display = 'none';
+    status.textContent = `Level ${level} · ${ores.length} ores remaining`;
+  }
+
+});
+
+// Pause and Resume
+
+document.getElementById('pause').addEventListener('click', () => {
+
+  if (gameState !== 'playing') return;
+
+  isPaused = !isPaused;
+
+  document.getElementById('pause').textContent =
+    isPaused ? 'Resume' : 'Pause';
+
+});
+
+// Next Level
 
 document.getElementById('next-level').addEventListener('click', () => {
+
   if (gameState === 'won' && level === 1) {
     setup(2);
-    document.getElementById('next-level').style.display = 'none';
   }
+
 });
+
+// Keyboard controls
 
 window.addEventListener('keydown', e => {
 
@@ -648,9 +681,7 @@ window.addEventListener('keydown', e => {
     'ArrowRight',
     ' '
   ].includes(e.key)) {
-
     e.preventDefault();
-
   }
 
   keys[e.key] = true;
@@ -696,31 +727,32 @@ document.querySelectorAll('[data-key]').forEach(button => {
   };
 
   button.addEventListener('pointerup', release);
-
   button.addEventListener('pointercancel', release);
 
   button.addEventListener('lostpointercapture', () => {
-
     keys[key] = false;
-
   });
 
 });
 
 // Restart button
 
-document.getElementById('restart').addEventListener(
-  'click',
-  () => setup(level)
-);
+document.getElementById('restart').addEventListener('click', () => {
 
-// Start game
+  setup(level);
+
+});
+
+// Initial start screen
 
 setup(1);
+gameState = 'start';
+document.getElementById('start-game').style.display = 'inline-block';
+status.textContent = 'Welcome! Press Start Game to play';
+
 loop();
 
 })();
-
 </script>
 
 </body>
