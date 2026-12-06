@@ -45,7 +45,8 @@ canvas {
 }
 
 /* COMMIT 18: ORE INVENTORY */
-.inventory-section {
+.inventory-section,
+.achievement-section {
   margin-top: 12px;
   padding: 12px;
   background: #172922;
@@ -53,7 +54,8 @@ canvas {
   border-radius: 10px;
 }
 
-.inventory-heading {
+.inventory-heading,
+.achievement-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -61,13 +63,15 @@ canvas {
   gap: 8px;
 }
 
-.inventory-heading strong {
+.inventory-heading strong,
+.achievement-heading strong {
   color: #e9d8a8;
   font-size: 13px;
   letter-spacing: 0.5px;
 }
 
-#inventory-total {
+#inventory-total,
+#achievement-total {
   color: #67c38c;
   font-size: 12px;
   font-weight: 700;
@@ -171,6 +175,61 @@ canvas {
   color: #67c38c;
   font-size: 11px;
   text-align: right;
+}
+
+/* COMMIT 21: ACHIEVEMENT BADGES */
+.achievement-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.achievement-item {
+  background: #243b30;
+  border: 1px solid #496452;
+  border-radius: 8px;
+  padding: 9px 4px;
+  text-align: center;
+  opacity: 0.42;
+  transition: opacity 0.25s, border-color 0.25s;
+}
+
+.achievement-item.unlocked {
+  opacity: 1;
+  border-color: #d5ae70;
+  background: #30483a;
+}
+
+.achievement-icon {
+  display: block;
+  font-size: 22px;
+  margin-bottom: 4px;
+}
+
+.achievement-item strong {
+  display: block;
+  font-size: 10px;
+  color: #e9d8a8;
+}
+
+.achievement-item small {
+  display: block;
+  font-size: 9px;
+  margin-top: 3px;
+  color: #c8d2c6;
+}
+
+.achievement-toast {
+  display: none;
+  margin-top: 10px;
+  padding: 10px;
+  text-align: center;
+  background: #30483a;
+  border: 1px solid #d5ae70;
+  border-radius: 8px;
+  color: #e9c76b;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .progress-section {
@@ -282,7 +341,10 @@ small { color: #c7d1c6; }
   .progress-section,
   .inventory-section,
   .timer-section,
-  .combo-section { margin-top: 10px; }
+  .combo-section,
+  .achievement-section { margin-top: 10px; }
+
+  .achievement-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
 @media (max-width: 350px) {
@@ -339,13 +401,54 @@ small { color: #c7d1c6; }
   <div id="time-bonus-info">Finish within 120 seconds<br>Earn time bonus points!</div>
 </div>
 
-<!-- COMMIT 20: COMBO STREAK DISPLAY -->
 <div class="combo-section">
   <div>
     <div class="combo-label">🔥 COMBO STREAK</div>
     <div id="combo-streak">0x</div>
   </div>
   <div id="combo-message">Deliver ores consecutively<br>Build your multiplier!</div>
+</div>
+
+<!-- COMMIT 21: ACHIEVEMENTS -->
+<div class="achievement-section">
+  <div class="achievement-heading">
+    <strong>🏆 ACHIEVEMENTS</strong>
+    <span id="achievement-total">0 / 5 Unlocked</span>
+  </div>
+
+  <div class="achievement-grid">
+    <div class="achievement-item" id="badge-pickup">
+      <span class="achievement-icon">📦</span>
+      <strong>First Pickup</strong>
+      <small>Collect an ore</small>
+    </div>
+
+    <div class="achievement-item" id="badge-delivery">
+      <span class="achievement-icon">🥉</span>
+      <strong>First Delivery</strong>
+      <small>Deliver an ore</small>
+    </div>
+
+    <div class="achievement-item" id="badge-combo">
+      <span class="achievement-icon">🔥</span>
+      <strong>Combo Master</strong>
+      <small>Reach 3x combo</small>
+    </div>
+
+    <div class="achievement-item" id="badge-perfect">
+      <span class="achievement-icon">⭐</span>
+      <strong>Perfect Combo</strong>
+      <small>Reach 5x combo</small>
+    </div>
+
+    <div class="achievement-item" id="badge-champion">
+      <span class="achievement-icon">🏆</span>
+      <strong>Level Champion</strong>
+      <small>Complete a level</small>
+    </div>
+  </div>
+
+  <div class="achievement-toast" id="achievement-toast"></div>
 </div>
 
 <div class="progress-section">
@@ -401,9 +504,12 @@ const carryingStatus = document.getElementById('carrying-status');
 const timerDisplay = document.getElementById('level-timer');
 const timeBonusInfo = document.getElementById('time-bonus-info');
 
-// COMMIT 20: COMBO ELEMENTS
 const comboDisplay = document.getElementById('combo-streak');
 const comboMessage = document.getElementById('combo-message');
+
+// COMMIT 21: ACHIEVEMENT ELEMENTS
+const achievementTotal = document.getElementById('achievement-total');
+const achievementToast = document.getElementById('achievement-toast');
 
 const W = canvas.width;
 const H = canvas.height;
@@ -439,13 +545,117 @@ let timerLastFrame = 0;
 let levelBonus = 0;
 let completionTime = 0;
 
-// COMMIT 20: COMBO VARIABLES
 const MAX_COMBO = 5;
 const COMBO_TIMEOUT = 15;
 
 let comboStreak = 0;
 let comboMultiplier = 1;
 let lastComboDeliveryTime = null;
+
+// COMMIT 21: ACHIEVEMENT DATA
+const achievementDefinitions = {
+  pickup: {
+    element: 'badge-pickup',
+    name: 'First Pickup'
+  },
+  delivery: {
+    element: 'badge-delivery',
+    name: 'First Delivery'
+  },
+  combo: {
+    element: 'badge-combo',
+    name: 'Combo Master'
+  },
+  perfect: {
+    element: 'badge-perfect',
+    name: 'Perfect Combo'
+  },
+  champion: {
+    element: 'badge-champion',
+    name: 'Level Champion'
+  }
+};
+
+function loadAchievements() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem('bonsaiAchievements') || '{}'
+    );
+
+    return {
+      pickup: saved.pickup === true,
+      delivery: saved.delivery === true,
+      combo: saved.combo === true,
+      perfect: saved.perfect === true,
+      champion: saved.champion === true
+    };
+  } catch (error) {
+    return {
+      pickup: false,
+      delivery: false,
+      combo: false,
+      perfect: false,
+      champion: false
+    };
+  }
+}
+
+let achievements = loadAchievements();
+let toastTimeout = null;
+
+function saveAchievements() {
+  try {
+    localStorage.setItem(
+      'bonsaiAchievements',
+      JSON.stringify(achievements)
+    );
+  } catch (error) {
+    console.warn('Achievements could not be saved.');
+  }
+}
+
+function updateAchievementDisplay() {
+  let unlocked = 0;
+
+  Object.keys(achievementDefinitions).forEach(key => {
+    const definition = achievementDefinitions[key];
+    const element = document.getElementById(definition.element);
+
+    if (achievements[key]) {
+      element.classList.add('unlocked');
+      unlocked++;
+    } else {
+      element.classList.remove('unlocked');
+    }
+  });
+
+  achievementTotal.textContent = `${unlocked} / 5 Unlocked`;
+}
+
+function unlockAchievement(key) {
+  if (!achievementDefinitions[key] || achievements[key]) return;
+
+  achievements[key] = true;
+  saveAchievements();
+  updateAchievementDisplay();
+
+  const name = achievementDefinitions[key].name;
+
+  achievementToast.textContent = `🏆 ACHIEVEMENT UNLOCKED: ${name}!`;
+  achievementToast.style.display = 'block';
+
+  if (toastTimeout) clearTimeout(toastTimeout);
+
+  toastTimeout = setTimeout(() => {
+    achievementToast.style.display = 'none';
+  }, 3500);
+
+  playTone(780, 0.2, 'triangle', 0.055);
+
+  if (audioContext) {
+    setTimeout(() => playTone(980, 0.25, 'triangle', 0.045), 150);
+  }
+}
 
 const colors = {
   copper: '#d98b56',
@@ -484,7 +694,7 @@ function updateTimerDisplay() {
   }
 }
 
-// COMMIT 20: RESET COMBO
+// COMBO SYSTEM
 function resetCombo() {
   comboStreak = 0;
   comboMultiplier = 1;
@@ -492,7 +702,6 @@ function resetCombo() {
   updateComboDisplay();
 }
 
-// COMMIT 20: UPDATE COMBO DISPLAY
 function updateComboDisplay() {
   comboDisplay.textContent = `${comboMultiplier}x`;
 
@@ -509,7 +718,6 @@ function updateComboDisplay() {
   }
 }
 
-// COMMIT 20: REGISTER SUCCESSFUL DELIVERY
 function registerComboDelivery() {
   if (
     lastComboDeliveryTime !== null &&
@@ -525,11 +733,19 @@ function registerComboDelivery() {
 
   score += comboMultiplier;
 
+  // COMMIT 21: COMBO ACHIEVEMENTS
+  if (comboStreak >= 3) {
+    unlockAchievement('combo');
+  }
+
+  if (comboStreak >= 5) {
+    unlockAchievement('perfect');
+  }
+
   updateComboDisplay();
   return comboMultiplier;
 }
 
-// COMMIT 20: CHECK COMBO TIMEOUT
 function checkComboTimeout() {
   if (
     comboStreak > 0 &&
@@ -905,7 +1121,6 @@ function setup(l, resetScore = true) {
   timerLastFrame = 0;
   updateTimerDisplay();
 
-  // COMMIT 20: RESET COMBO FOR NEW LEVEL
   resetCombo();
 
   deliveredByType = {
@@ -990,7 +1205,6 @@ function draw() {
     ctx.fillText('✦', o.x, o.y + 6);
   });
 
-  // ANIMATED ORES
   ores.forEach(o => {
     const pulse = 1 + Math.sin(frame * 0.08 + o.x) * 0.12;
     const glow = 12 + Math.sin(frame * 0.08 + o.y) * 6;
@@ -1102,7 +1316,6 @@ function draw() {
   ctx.font = 'bold 16px sans-serif';
   ctx.fillText(`Time: ${formatTime(levelTime)}`, 20, 178);
 
-  // COMMIT 20: COMBO HUD
   ctx.fillStyle = '#e9c76b';
   ctx.font = 'bold 16px sans-serif';
   ctx.fillText(`Combo: ${comboMultiplier}x`, 20, 203);
@@ -1262,6 +1475,9 @@ function completeLevel() {
   levelBonus = remainingSeconds * BONUS_PER_SECOND;
   score += levelBonus;
 
+  // COMMIT 21: LEVEL COMPLETION ACHIEVEMENT
+  unlockAchievement('champion');
+
   updateHighScore();
 
   timerRunning = false;
@@ -1289,6 +1505,9 @@ function handleOreDelivery() {
 
     if (index !== -1) {
       carriedOre = ores.splice(index, 1)[0];
+
+      // COMMIT 21: FIRST PICKUP ACHIEVEMENT
+      unlockAchievement('pickup');
 
       updateInventory();
       playPickupSound();
@@ -1319,7 +1538,9 @@ function handleOreDelivery() {
         deliveredOres++;
         deliveredByType[deliveredType]++;
 
-        // COMMIT 20: APPLY COMBO MULTIPLIER
+        // COMMIT 21: FIRST DELIVERY ACHIEVEMENT
+        unlockAchievement('delivery');
+
         const earnedMultiplier = registerComboDelivery();
 
         updateProgress();
@@ -1403,8 +1624,6 @@ function loop(timestamp) {
 
       levelTime += delta;
       updateTimerDisplay();
-
-      // COMMIT 20: RESET COMBO AFTER TIMEOUT
       checkComboTimeout();
     }
 
@@ -1514,6 +1733,7 @@ status.textContent = 'Welcome! Press Start Game to play';
 
 updateTimerDisplay();
 updateComboDisplay();
+updateAchievementDisplay();
 
 loop();
 
