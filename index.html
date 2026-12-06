@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Bonsai Centrifuge</title>
+
 <style>
 * { box-sizing: border-box; }
 
@@ -128,12 +129,14 @@ small { color: #c7d1c6; }
 
 <body>
 <main>
+
 <header>
   <h1>🌿 Bonsai Centrifuge</h1>
   <p>Collect every ore and guide it into the matching collector ring. Use the arrow buttons or keyboard to move!</p>
 </header>
 
 <div class="panel">
+
 <canvas id="game" width="900" height="560" aria-label="Bonsai Centrifuge game"></canvas>
 
 <div class="mobile-controls">
@@ -155,6 +158,7 @@ small { color: #c7d1c6; }
   <button id="pause">Pause</button>
   <button id="next-level" style="display:none;">Next Level →</button>
 </div>
+
 </div>
 </main>
 
@@ -178,6 +182,29 @@ let isPaused = false;
 let keys = {};
 let frame = 0;
 let audioContext = null;
+
+// HIGH SCORE SYSTEM
+function loadHighScore() {
+  try {
+    return Number(localStorage.getItem('bonsaiHighScore')) || 0;
+  } catch (error) {
+    return 0;
+  }
+}
+
+let highScore = loadHighScore();
+
+function updateHighScore() {
+  if (score > highScore) {
+    highScore = score;
+
+    try {
+      localStorage.setItem('bonsaiHighScore', String(highScore));
+    } catch (error) {
+      console.warn('High score could not be saved.');
+    }
+  }
+}
 
 // SOUND EFFECTS
 function initAudio() {
@@ -236,9 +263,14 @@ const colors = {
   gold: '#e9c76b'
 };
 
-function setup(l) {
+// GAME SETUP
+function setup(l, resetScore = true) {
   level = l;
-  score = 0;
+
+  if (resetScore) {
+    score = 0;
+  }
+
   gameState = 'playing';
   isPaused = false;
   frame = 0;
@@ -283,10 +315,10 @@ function setup(l) {
   status.textContent = `Level ${l} · ${ores.length} ores remaining`;
 }
 
+// DRAW GAME
 function draw() {
   ctx.clearRect(0,0,W,H);
 
-  // Decorative bonsai terrace rings
   ctx.strokeStyle = '#29473a';
   ctx.lineWidth = 2;
 
@@ -296,12 +328,10 @@ function draw() {
     ctx.stroke();
   }
 
-  // Collector areas
   drawCollector(840,130,'copper');
   drawCollector(840,280,'jade');
   drawCollector(840,430,'gold');
 
-  // Branch obstacles
   obstacles.forEach(o => {
     ctx.fillStyle = '#74583c';
     ctx.beginPath();
@@ -318,7 +348,6 @@ function draw() {
     ctx.fillText('✦',o.x,o.y+6);
   });
 
-  // Ore objects
   ores.forEach(o => {
     ctx.fillStyle = colors[o.type];
     ctx.beginPath();
@@ -335,7 +364,6 @@ function draw() {
     ctx.fillText(o.type[0].toUpperCase(),o.x,o.y+4);
   });
 
-  // Player
   ctx.fillStyle = '#f4e4b4';
   ctx.beginPath();
   ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
@@ -362,6 +390,11 @@ function draw() {
   ctx.fillStyle = '#e9c76b';
   ctx.font = 'bold 16px sans-serif';
   ctx.fillText(`Score: ${score}`,20,82);
+
+  // HIGH SCORE HUD
+  ctx.fillStyle = '#67c38c';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(`High Score: ${highScore}`,20,108);
 
   if (isPaused && gameState === 'playing') {
     ctx.fillStyle = '#07130dbb';
@@ -392,7 +425,7 @@ function drawCollector(x,y,type) {
   ctx.fillText(type.toUpperCase(),x,y+5);
 }
 
-// IMPROVED COMPLETION SCREEN
+// COMPLETION SCREEN
 function overlay() {
   ctx.fillStyle = '#07130ddd';
   ctx.fillRect(0,0,W,H);
@@ -406,6 +439,10 @@ function overlay() {
 
     ctx.font = '20px sans-serif';
     ctx.fillText('Collect ores and guide them to matching rings!',W/2,H/2+10);
+
+    ctx.fillStyle = '#67c38c';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText(`Personal Best: ${highScore}`,W/2,H/2+55);
 
     return;
   }
@@ -427,9 +464,13 @@ function overlay() {
     ctx.font = 'bold 23px sans-serif';
     ctx.fillText(`Score: ${score}`,W/2,H/2+48);
 
+    ctx.fillStyle = '#67c38c';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText(`High Score: ${highScore}`,W/2,H/2+80);
+
     ctx.fillStyle = '#f5e5c0';
     ctx.font = '18px sans-serif';
-    ctx.fillText('Tap Next Level or press ENTER to continue',W/2,H/2+100);
+    ctx.fillText('Tap Next Level or press ENTER to continue',W/2,H/2+120);
 
     return;
   }
@@ -437,23 +478,27 @@ function overlay() {
   if (gameState === 'allwon') {
     ctx.fillStyle = '#e9c76b';
     ctx.font = 'bold 42px sans-serif';
-    ctx.fillText('YOU WIN!',W/2,H/2-90);
+    ctx.fillText('YOU WIN!',W/2,H/2-100);
 
     ctx.fillStyle = '#f5e5c0';
     ctx.font = '22px sans-serif';
-    ctx.fillText('Both terraces cleared successfully!',W/2,H/2-42);
+    ctx.fillText('Both terraces cleared successfully!',W/2,H/2-55);
 
     ctx.fillStyle = '#67c38c';
     ctx.font = 'bold 26px sans-serif';
-    ctx.fillText('All 9 ores collected!',W/2,H/2+5);
+    ctx.fillText('All 9 ores collected!',W/2,H/2-10);
 
     ctx.fillStyle = '#e9c76b';
     ctx.font = 'bold 24px sans-serif';
-    ctx.fillText(`Final Score: ${score}`,W/2,H/2+50);
+    ctx.fillText(`Final Score: ${score}`,W/2,H/2+35);
+
+    ctx.fillStyle = '#67c38c';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(`Personal Best: ${highScore}`,W/2,H/2+75);
 
     ctx.fillStyle = '#f5e5c0';
     ctx.font = '19px sans-serif';
-    ctx.fillText('Amazing work! Press R to play again',W/2,H/2+105);
+    ctx.fillText('Amazing work! Press R to play again',W/2,H/2+120);
 
     return;
   }
@@ -466,6 +511,7 @@ function overlay() {
   ctx.fillText('Press R to restart',W/2,H/2+10);
 }
 
+// GAME UPDATE
 function update() {
   if(gameState !== 'playing' || isPaused) return;
 
@@ -511,6 +557,10 @@ function update() {
 
     if(d < player.r+o.r) {
       score++;
+
+      // Save new high score
+      updateHighScore();
+
       playCollectSound();
       return false;
     }
@@ -520,7 +570,7 @@ function update() {
 
   status.textContent = `Level ${level} · ${ores.length} ores remaining`;
 
-  // Level completion
+  // LEVEL COMPLETION
   if(ores.length === 0) {
     playLevelCompleteSound();
 
@@ -548,7 +598,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// Start button
+// START BUTTON
 document.getElementById('start-game').addEventListener('click', () => {
   initAudio();
 
@@ -559,7 +609,7 @@ document.getElementById('start-game').addEventListener('click', () => {
   }
 });
 
-// Pause and Resume
+// PAUSE AND RESUME
 document.getElementById('pause').addEventListener('click', () => {
   if (gameState !== 'playing') return;
 
@@ -567,14 +617,15 @@ document.getElementById('pause').addEventListener('click', () => {
   document.getElementById('pause').textContent = isPaused ? 'Resume' : 'Pause';
 });
 
-// Next Level
+// NEXT LEVEL
 document.getElementById('next-level').addEventListener('click', () => {
   if (gameState === 'won' && level === 1) {
-    setup(2);
+    // Keep Level 1 score when starting Level 2
+    setup(2, false);
   }
 });
 
-// Keyboard controls
+// KEYBOARD CONTROLS
 window.addEventListener('keydown', e => {
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
     e.preventDefault();
@@ -587,7 +638,7 @@ window.addEventListener('keydown', e => {
   }
 
   if(e.key === 'Enter' && gameState === 'won') {
-    setup(2);
+    setup(2, false);
   }
 });
 
@@ -595,7 +646,7 @@ window.addEventListener('keyup', e => {
   keys[e.key] = false;
 });
 
-// Mobile touch controls
+// MOBILE TOUCH CONTROLS
 document.querySelectorAll('[data-key]').forEach(button => {
   const key = button.dataset.key;
 
@@ -618,12 +669,12 @@ document.querySelectorAll('[data-key]').forEach(button => {
   });
 });
 
-// Restart button
+// RESTART BUTTON
 document.getElementById('restart').addEventListener('click', () => {
   setup(level);
 });
 
-// Initial start screen
+// INITIAL START SCREEN
 setup(1);
 gameState = 'start';
 
